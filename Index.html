@@ -1,0 +1,1922 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FamilyPack - เช็คลิสต์จัดกระเป๋ายกครอบครัว</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt & Kanit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: '#FFFDF9',
+                        mint: {
+                            50: '#F0FDF9',
+                            100: '#CCFBEF',
+                            200: '#99F6E0',
+                            500: '#14B8A6',
+                            600: '#0D9488',
+                        },
+                        coral: {
+                            50: '#FFF5F5',
+                            100: '#FFE3E3',
+                            400: '#FF8787',
+                            500: '#FA5252',
+                        },
+                        sky: {
+                            50: '#F0F9FF',
+                            100: '#E0F2FE',
+                            500: '#0EA5E9',
+                        },
+                        peach: {
+                            100: '#FFEDD5',
+                            400: '#FB923C',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FFFDF9;
+            background-image: radial-gradient(#E0F2FE 1px, transparent 1px), radial-gradient(#FFE3E3 1px, #FFFDF9 1px);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+        }
+        .cute-shadow {
+            box-shadow: 0 8px 20px -4px rgba(14, 165, 233, 0.08), 0 4px 10px -2px rgba(251, 146, 60, 0.05);
+        }
+        .cute-card {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .cute-card:hover {
+            transform: translateY(-2px);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Checkbox animation */
+        .check-bounce:active {
+            transform: scale(0.9);
+        }
+    </style>
+</head>
+<body class="text-slate-700 antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header / Navbar -->
+    <header class="bg-white/90 backdrop-blur-md sticky top-0 z-30 border-b border-sky-100 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-teal-400 to-sky-400 flex items-center justify-center text-white text-2xl shadow-md">
+                    🧳
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold bg-gradient-to-r from-teal-600 to-sky-600 bg-clip-text text-transparent flex items-center gap-2">
+                        FamilyPack
+                        <span class="text-xs font-medium bg-amber-100 text-amber-700 px-2.5 py-0.5 rounded-full border border-amber-200">ฉบับยกครอบครัว</span>
+                    </h1>
+                    <p class="text-xs text-slate-500">เช็คลิสต์จัดกระเป๋าเดินทาง & ข้อห้ามสายการบิน</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button onclick="openSyncModal()" id="btn-cloud-sync" class="text-xs sm:text-sm bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold px-3 py-2 rounded-xl transition flex items-center gap-1.5" title="เชื่อมต่อ Google Sheets เพื่อซิงค์ข้อมูลข้ามเครื่อง">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <span id="cloud-status-text">เชื่อมต่อ Sheets</span>
+                </button>
+                <button onclick="openResetModal()" class="text-xs sm:text-sm bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium px-3 py-2 rounded-xl transition flex items-center gap-1.5" title="รีเซ็ตข้อมูลตัวอย่างครอบครัว 5 คน (แม่, พ่อ, ฉัน, น้องชาย, น้องชายคนเล็ก)">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span class="hidden sm:inline">รีเซ็ตข้อมูลตัวอย่าง</span>
+                </button>
+                <button onclick="openAddMemberModal()" class="text-xs sm:text-sm bg-sky-500 hover:bg-sky-600 text-white font-medium px-3.5 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-user-plus"></i>
+                    <span>เพิ่มสมาชิก</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-6xl mx-auto w-full px-4 py-6 flex-1 space-y-6">
+
+        <!-- Section 1: Trip & Destination Selector Card -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 cute-shadow border border-sky-100">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-teal-600 bg-teal-50 px-3 py-1 rounded-full">ขั้นตอนที่ 1 : ตั้งค่าทริปทั่วโลก</span>
+                        <span id="trip-countdown-badge" class="text-xs font-bold text-amber-700 bg-amber-100 border border-amber-200 px-3 py-1 rounded-full">
+                            ⏳ กำลังคำนวณวันเดินทาง...
+                        </span>
+                    </div>
+                    <h2 class="text-lg sm:text-xl font-bold text-slate-800 mt-1.5 flex items-center gap-2">
+                        <span>✈️ ทริปนี้ครอบครัวเราจะไปที่ไหนในโลกดี?</span>
+                    </h2>
+                </div>
+
+                <!-- Domestic vs International Toggle -->
+                <div class="inline-flex bg-slate-100 p-1.5 rounded-2xl self-start lg:self-auto">
+                    <button id="btn-domestic" onclick="setTripType('domestic')" class="px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+                        <span>🇹🇭 ในประเทศ</span>
+                    </button>
+                    <button id="btn-international" onclick="setTripType('international')" class="px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+                        <span>🌍 ต่างประเทศ (ทั่วโลก)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Row 1: Global Destination Input + Weather Condition -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 pt-4">
+                <div class="md:col-span-7 relative">
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">พิมพ์ชื่อเมืองหรือประเทศได้ทุกที่ในโลก *</label>
+                    <div class="relative flex items-center">
+                        <span class="absolute left-3.5 text-lg pointer-events-none" id="input-dest-icon">🌍</span>
+                        <input type="text" id="destination-input" list="world-destinations-list"
+                            oninput="handleDestinationInput(this.value)"
+                            onchange="handleDestinationInput(this.value)"
+                            placeholder="พิมพ์ชื่อเมือง/ประเทศ เช่น โตเกียว ญี่ปุ่น, ลอนดอน อังกฤษ, ปารีส, นิวยอร์ก, เชียงใหม่..."
+                            class="w-full bg-sky-50/70 border border-sky-200 text-slate-800 font-semibold rounded-2xl pl-11 pr-10 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400 transition">
+                        <button type="button" onclick="clearDestinationInput()" title="ล้างคำค้นหา" class="absolute right-3 text-slate-400 hover:text-slate-600 p-1">
+                            <i class="fa-solid fa-circle-xmark text-sm"></i>
+                        </button>
+                    </div>
+                    <datalist id="world-destinations-list">
+                        <!-- Populated via JS with global cities & countries -->
+                    </datalist>
+
+                    <!-- Quick Popular Chips -->
+                    <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                        <span class="text-[11px] text-slate-400 font-medium">ยอดนิยม:</span>
+                        <button type="button" onclick="quickSelectPlace('โตเกียว, ญี่ปุ่น', 'international', 'cold')" class="text-[11px] bg-slate-100 hover:bg-sky-100 text-slate-600 hover:text-sky-700 px-2.5 py-0.5 rounded-full transition">🇯🇵 ญี่ปุ่น</button>
+                        <button type="button" onclick="quickSelectPlace('โซล, เกาหลีใต้', 'international', 'cold')" class="text-[11px] bg-slate-100 hover:bg-sky-100 text-slate-600 hover:text-sky-700 px-2.5 py-0.5 rounded-full transition">🇰🇷 เกาหลีใต้</button>
+                        <button type="button" onclick="quickSelectPlace('ลอนดอน, อังกฤษ (UK)', 'international', 'mild')" class="text-[11px] bg-slate-100 hover:bg-sky-100 text-slate-600 hover:text-sky-700 px-2.5 py-0.5 rounded-full transition">🇬🇧 อังกฤษ</button>
+                        <button type="button" onclick="quickSelectPlace('ปารีส, ฝรั่งเศส (ยุโรป)', 'international', 'cold')" class="text-[11px] bg-slate-100 hover:bg-sky-100 text-slate-600 hover:text-sky-700 px-2.5 py-0.5 rounded-full transition">🇫🇷 ยุโรป</button>
+                        <button type="button" onclick="quickSelectPlace('นิวยอร์ก, สหรัฐอเมริกา', 'international', 'cold')" class="text-[11px] bg-slate-100 hover:bg-sky-100 text-slate-600 hover:text-sky-700 px-2.5 py-0.5 rounded-full transition">🇺🇸 อเมริกา</button>
+                        <button type="button" onclick="quickSelectPlace('ซิดนีย์, ออสเตรเลีย', 'international', 'mild')" class="text-[11px] bg-slate-100 hover:bg-sky-100 text-slate-600 hover:text-sky-700 px-2.5 py-0.5 rounded-full transition">🇦🇺 ออสเตรเลีย</button>
+                        <button type="button" onclick="quickSelectPlace('ภูเก็ต, ประเทศไทย', 'domestic', 'hot')" class="text-[11px] bg-slate-100 hover:bg-teal-100 text-slate-600 hover:text-teal-700 px-2.5 py-0.5 rounded-full transition">🇹🇭 ภูเก็ต</button>
+                        <button type="button" onclick="quickSelectPlace('เชียงใหม่, ประเทศไทย', 'domestic', 'mild')" class="text-[11px] bg-slate-100 hover:bg-teal-100 text-slate-600 hover:text-teal-700 px-2.5 py-0.5 rounded-full transition">🇹🇭 เชียงใหม่</button>
+                    </div>
+                </div>
+
+                <div class="md:col-span-5">
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">สภาพอากาศของปลายทาง (เพื่อแนะนำเสื้อผ้า)</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" id="weather-hot" onclick="setWeather('hot')" class="py-2.5 px-2 rounded-2xl border text-xs font-semibold transition flex flex-col items-center justify-center gap-1">
+                            <span class="text-base">☀️</span>
+                            <span>ร้อน / ทะเล</span>
+                        </button>
+                        <button type="button" id="weather-mild" onclick="setWeather('mild')" class="py-2.5 px-2 rounded-2xl border text-xs font-semibold transition flex flex-col items-center justify-center gap-1">
+                            <span class="text-base">🌤️</span>
+                            <span>เย็นสบาย / ฝน</span>
+                        </button>
+                        <button type="button" id="weather-cold" onclick="setWeather('cold')" class="py-2.5 px-2 rounded-2xl border text-xs font-semibold transition flex flex-col items-center justify-center gap-1">
+                            <span class="text-base">❄️</span>
+                            <span>หนาว / หิมะ</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 2: Departure Date, Return Date, Auto Duration & Smart Auto-fill -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 pt-4 mt-3 border-t border-slate-100/80 items-end">
+                <div class="lg:col-span-3">
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">🛫 วันเดินทาง (วันไป)</label>
+                    <input type="date" id="start-date" onchange="handleDateChange()" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-400">
+                </div>
+
+                <div class="lg:col-span-3">
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">🛬 วันกลับ</label>
+                    <input type="date" id="end-date" onchange="handleDateChange()" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-400">
+                </div>
+
+                <div class="lg:col-span-2">
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">ระยะเวลาทริป</label>
+                    <div class="bg-teal-50/80 border border-teal-200 rounded-2xl px-3.5 py-2.5 text-center">
+                        <span id="trip-duration-display" class="text-sm font-bold text-teal-800">5 วัน 4 คืน</span>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-4">
+                    <button onclick="applySmartTemplate()" class="w-full bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 text-white font-semibold py-3 px-4 rounded-2xl shadow-sm transition flex items-center justify-center gap-2 text-sm">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>เติมของจำเป็นตามจำนวนวัน & ปลายทาง</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Destination Quick Tip Banner -->
+            <div id="destination-tip-banner" class="mt-4 bg-gradient-to-r from-mint-50 to-sky-50 border border-teal-100 rounded-2xl p-3.5 flex items-start sm:items-center gap-3">
+                <div class="text-2xl" id="dest-emoji">🗾</div>
+                <div class="text-xs sm:text-sm text-slate-700 flex-1" id="dest-tip-text">
+                    <!-- Dynamic destination summary -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Main Navigation Tabs (Checklist vs Rules & Prohibitions) -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex bg-white p-1.5 rounded-2xl cute-shadow border border-slate-100 w-full sm:w-auto">
+                <button id="tab-checklist" onclick="switchMainTab('checklist')" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-teal-500 text-white shadow-sm">
+                    <i class="fa-solid fa-suitcase-rolling"></i>
+                    <span>รายการจัดกระเป๋าครอบครัว</span>
+                </button>
+                <button id="tab-rules" onclick="switchMainTab('rules')" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-50">
+                    <i class="fa-solid fa-triangle-exclamation text-rose-500"></i>
+                    <span>ข้อห้ามสายการบิน & ประเทศปลายทาง</span>
+                </button>
+            </div>
+
+            <!-- Quick Add Item Button -->
+            <button onclick="openAddItemModal()" class="w-full sm:w-auto bg-rose-500 hover:bg-rose-600 text-white font-semibold px-5 py-3 rounded-2xl shadow-md transition flex items-center justify-center gap-2 text-sm">
+                <i class="fa-solid fa-plus-circle text-base"></i>
+                <span>เพิ่มรายการของใช้ใหม่</span>
+            </button>
+        </div>
+
+        <!-- VIEW A: FAMILY PACKING CHECKLIST -->
+        <div id="view-checklist" class="space-y-6">
+            
+            <!-- Family Member Selector Bar (Mom's Master View + Individual Bags) -->
+            <div class="bg-white rounded-3xl p-4 sm:p-5 cute-shadow border border-sky-100">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-sm font-bold text-slate-700 flex items-center gap-2">
+                        <span>👨‍👩‍👦‍👦 เลือกดูกระเป๋าของสมาชิก (คนจัดหลัก: <span id="chief-packer-label" class="text-rose-500">แม่ 👑</span>)</span>
+                    </h3>
+                    <span class="text-xs text-slate-400 hidden sm:inline">คลิกที่ชื่อเพื่อตรวจเช็คของในกระเป๋าแต่ละคน</span>
+                </div>
+
+                <!-- Horizontal Scrollable Member Pills -->
+                <div id="member-tabs-container" class="flex items-center gap-2.5 overflow-x-auto pb-2">
+                    <!-- Rendered dynamically via JS -->
+                </div>
+            </div>
+
+            <!-- Dynamic Content Area: Either Mom's Master Dashboard OR Single Member Suitcase -->
+            <div id="checklist-content-area">
+                <!-- Rendered dynamically via JS -->
+            </div>
+
+        </div>
+
+        <!-- VIEW B: AIRLINE & COUNTRY RULES / PROHIBITIONS -->
+        <div id="view-rules" class="hidden space-y-6">
+            <!-- Country Specific Bans Banner -->
+            <div class="bg-white rounded-3xl p-6 cute-shadow border-2 border-rose-100">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl shrink-0">
+                            🛂
+                        </div>
+                        <div>
+                            <span class="text-xs font-bold text-rose-500 uppercase tracking-wider">กฎศุลกากร & ของต้องห้ามเข้าประเทศ</span>
+                            <h3 class="text-lg sm:text-xl font-bold text-slate-800" id="rules-country-title">ข้อควรระวังสำหรับปลายทาง: โตเกียว, ญี่ปุ่น</h3>
+                        </div>
+                    </div>
+                    <div class="bg-sky-50 border border-sky-200 px-3.5 py-2 rounded-2xl text-xs font-semibold text-sky-800" id="rules-plug-info">
+                        🔌 ปลั๊กไฟ: Type A (ขาแบน 2 ขา)
+                    </div>
+                </div>
+                
+                <div id="country-rules-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Populated via JS based on destination -->
+                </div>
+            </div>
+
+            <!-- General Airline Rules (Carry-on vs Checked) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Carry-on Rules -->
+                <div class="bg-white rounded-3xl p-6 cute-shadow border border-sky-100">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-11 h-11 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center text-xl">
+                            🎒
+                        </div>
+                        <div>
+                            <h4 class="text-lg font-bold text-slate-800">กระเป๋าถือขึ้นเครื่อง (Carry-On)</h4>
+                            <p class="text-xs text-slate-500">ต้องนำติดตัวขึ้นห้องโดยสาร ห้ามโหลดเด็ดขาด!</p>
+                        </div>
+                    </div>
+                    <ul class="space-y-3 text-sm">
+                        <li class="flex items-start gap-3 bg-sky-50/60 p-3 rounded-2xl">
+                            <span class="text-lg">🔋</span>
+                            <div>
+                                <p class="font-bold text-slate-800">Power Bank & แบตเตอรี่สำรอง</p>
+                                <p class="text-xs text-slate-600 mt-0.5"><b>ห้ามโหลดใต้ท้องเครื่องเด็ดขาด!</b> ต้องมีตัวเลขความจุ (mAh / Wh) ชัดเจน ไม่เกิน 32,000 mAh (160Wh)</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-3 bg-sky-50/60 p-3 rounded-2xl">
+                            <span class="text-lg">🧴</span>
+                            <div>
+                                <p class="font-bold text-slate-800">ของเหลว เจล สเปรย์ (กฎ 100ml)</p>
+                                <p class="text-xs text-slate-600 mt-0.5">บรรจุภัณฑ์แต่ละชิ้นต้องมีขนาด<b>ไม่เกิน 100 ml</b> (ดูที่ขนาดขวด ไม่ใช่ปริมาณที่เหลือ) และรวมกันใส่ถุงซิปล็อกใสไม่เกิน 1 ลิตร</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-3 bg-sky-50/60 p-3 rounded-2xl">
+                            <span class="text-lg">💻</span>
+                            <div>
+                                <p class="font-bold text-slate-800">โน้ตบุ๊ก แท็บเล็ต กล้องถ่ายรูป & ของมีค่า</p>
+                                <p class="text-xs text-slate-600 mt-0.5">อุปกรณ์ที่มีแบตเตอรี่ลิเธียม และเอกสารสำคัญ ยาประจำตัว ควรนำติดตัวขึ้นเครื่องเสมอ</p>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Checked Baggage & Strictly Prohibited -->
+                <div class="bg-white rounded-3xl p-6 cute-shadow border border-amber-100">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl">
+                            🧳
+                        </div>
+                        <div>
+                            <h4 class="text-lg font-bold text-slate-800">กระเป๋าโหลดใต้ท้องเครื่อง & ของต้องห้าม</h4>
+                            <p class="text-xs text-slate-500">สิ่งที่ต้องโหลดเท่านั้น และสิ่งที่ห้ามนำขึ้นเครื่องทุกกรณี</p>
+                        </div>
+                    </div>
+                    <ul class="space-y-3 text-sm">
+                        <li class="flex items-start gap-3 bg-amber-50/60 p-3 rounded-2xl">
+                            <span class="text-lg">✂️</span>
+                            <div>
+                                <p class="font-bold text-slate-800">ของมีคมทุกชนิด (ต้องโหลดเท่านั้น)</p>
+                                <p class="text-xs text-slate-600 mt-0.5">กรรไกรตัดเล็บ มีดพับ คัตเตอร์ แหนบปลายแหลม มีดโกน ห้ามนำขึ้นห้องโดยสารเด็ดขาด</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-3 bg-amber-50/60 p-3 rounded-2xl">
+                            <span class="text-lg">🧴</span>
+                            <div>
+                                <p class="font-bold text-slate-800">ของเหลวขนาดใหญ่เกิน 100 ml</p>
+                                <p class="text-xs text-slate-600 mt-0.5">แชมพู ครีมกันแดด น้ำหอม โลชั่น น้ำพริก/น้ำจิ้ม ขวดใหญ่เกิน 100ml ต้องใส่กระเป๋าโหลดใต้เครื่อง</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-3 bg-rose-50 p-3 rounded-2xl border border-rose-100">
+                            <span class="text-lg">🚫</span>
+                            <div>
+                                <p class="font-bold text-rose-700">ห้ามนำขึ้นเครื่องทุกกรณี (ทั้งถือและโหลด)</p>
+                                <p class="text-xs text-rose-600 mt-0.5">วัตถุไวไฟ แก๊สกระป๋อง พลุ ดอกไม้ไฟ ไฟแช็กแบบพ่นฟู่ สารเคมีอันตราย และกัญชา/กัญชง (ผิดกฎหมายร้ายแรงในต่างประเทศ)</p>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-100 py-4 mt-10 text-center text-xs text-slate-400">
+        <p>✨ FamilyPack — ออกแบบมาเพื่อคุณแม่และทุกคนในครอบครัว เดินทางปลอดภัย เที่ยวให้สนุกนะครับ ✈️</p>
+    </footer>
+
+    <!-- MODAL 1: Add New Item -->
+    <div id="modal-add-item" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-sky-100 animate-[fadeIn_0.2s_ease-out]">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <span>🎒 เพิ่มรายการของใช้ใหม่</span>
+                </h3>
+                <button onclick="closeModal('modal-add-item')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="form-add-item" onsubmit="handleAddItemSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อสิ่งของ / อุปกรณ์ *</label>
+                    <input type="text" id="item-name" required placeholder="เช่น เสื้อกันหนาว, ยาแก้เมารถ, สายชาร์จไอแพด" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">หมวดหมู่</label>
+                        <select id="item-category" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400">
+                            <option value="documents">📄 เอกสารสำคัญ</option>
+                            <option value="clothing">👕 เสื้อผ้า & เครื่องแต่งกาย</option>
+                            <option value="gadgets">🔌 อุปกรณ์ไอที & ปลั๊กไฟ</option>
+                            <option value="health">💊 ยา & ของใช้ส่วนตัว</option>
+                            <option value="special">🧸 ของใช้เด็ก / ผู้สูงอายุ</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">จำนวน (ชิ้น/ชุด)</label>
+                        <input type="number" id="item-qty" value="1" min="1" max="99" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">ประเภทการจัดเก็บ (กฎสายการบิน)</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="bagType" value="carry" checked class="peer sr-only">
+                            <div class="p-2.5 rounded-xl border border-slate-200 peer-checked:border-sky-500 peer-checked:bg-sky-50 text-center text-xs font-semibold transition">
+                                🎒 ถือขึ้นเครื่อง (Carry-on)
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="bagType" value="checked" class="peer sr-only">
+                            <div class="p-2.5 rounded-xl border border-slate-200 peer-checked:border-amber-500 peer-checked:bg-amber-50 text-center text-xs font-semibold transition">
+                                🧳 โหลดใต้เครื่อง (Checked)
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">ใส่ในกระเป๋าของใคร?</label>
+                    <select id="item-assignee" class="w-full bg-teal-50/70 border border-teal-200 text-teal-900 font-medium rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400">
+                        <!-- Populated dynamically -->
+                    </select>
+                </div>
+
+                <div class="pt-2 flex gap-2">
+                    <button type="button" onclick="closeModal('modal-add-item')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold py-2.5 rounded-xl text-sm transition">ยกเลิก</button>
+                    <button type="submit" class="flex-1 bg-teal-500 hover:bg-teal-600 text-white font-semibold py-2.5 rounded-xl text-sm shadow-sm transition">บันทึกรายการ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Add Family Member -->
+    <div id="modal-add-member" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-sky-100">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-800">👨‍👩‍👧‍👦 เพิ่มสมาชิกในครอบครัว</h3>
+                <button onclick="closeModal('modal-add-member')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form onsubmit="handleAddMemberSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อเรียกสมาชิก *</label>
+                    <input type="text" id="member-name" required placeholder="เช่น น้องเล็ก, คุณตา, น้าสาว" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">เลือกไอคอนตัวแทน</label>
+                    <div class="grid grid-cols-6 gap-2 text-center" id="avatar-picker">
+                        <label class="cursor-pointer"><input type="radio" name="memberAvatar" value="👩" checked class="peer sr-only"><div class="p-2 text-2xl rounded-xl border border-slate-200 peer-checked:bg-rose-100 peer-checked:border-rose-400">👩</div></label>
+                        <label class="cursor-pointer"><input type="radio" name="memberAvatar" value="👨" class="peer sr-only"><div class="p-2 text-2xl rounded-xl border border-slate-200 peer-checked:bg-sky-100 peer-checked:border-sky-400">👨</div></label>
+                        <label class="cursor-pointer"><input type="radio" name="memberAvatar" value="👦" class="peer sr-only"><div class="p-2 text-2xl rounded-xl border border-slate-200 peer-checked:bg-teal-100 peer-checked:border-teal-400">👦</div></label>
+                        <label class="cursor-pointer"><input type="radio" name="memberAvatar" value="👧" class="peer sr-only"><div class="p-2 text-2xl rounded-xl border border-slate-200 peer-checked:bg-amber-100 peer-checked:border-amber-400">👧</div></label>
+                        <label class="cursor-pointer"><input type="radio" name="memberAvatar" value="👵" class="peer sr-only"><div class="p-2 text-2xl rounded-xl border border-slate-200 peer-checked:bg-purple-100 peer-checked:border-purple-400">👵</div></label>
+                        <label class="cursor-pointer"><input type="radio" name="memberAvatar" value="👴" class="peer sr-only"><div class="p-2 text-2xl rounded-xl border border-slate-200 peer-checked:bg-orange-100 peer-checked:border-orange-400">👴</div></label>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 bg-amber-50 p-3 rounded-xl border border-amber-100">
+                    <input type="checkbox" id="member-is-chief" class="w-4 h-4 accent-amber-500 rounded">
+                    <label for="member-is-chief" class="text-xs font-medium text-amber-900">ตั้งเป็น "คนจัดกระเป๋าหลัก (Chief Packer 👑)"</label>
+                </div>
+
+                <div class="pt-2 flex gap-2">
+                    <button type="button" onclick="closeModal('modal-add-member')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold py-2.5 rounded-xl text-sm">ยกเลิก</button>
+                    <button type="submit" class="flex-1 bg-sky-500 hover:bg-sky-600 text-white font-semibold py-2.5 rounded-xl text-sm shadow-sm">เพิ่มสมาชิก</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 3: Confirm Reset Sample Data -->
+    <div id="modal-reset" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center">
+            <div class="w-14 h-14 bg-amber-100 text-amber-500 rounded-full flex items-center justify-center text-2xl mx-auto mb-3">
+                🔄
+            </div>
+            <h3 class="text-lg font-bold text-slate-800">รีเซ็ตข้อมูลตัวอย่าง?</h3>
+            <p class="text-xs text-slate-500 mt-1 mb-5">ระบบจะคืนค่าสมาชิกครอบครัว 5 คน (แม่, พ่อ, ฉัน, น้องชาย, น้องชายคนเล็ก) พร้อมรายการจัดกระเป๋าตัวอย่าง</p>
+            <div class="flex gap-2">
+                <button onclick="closeModal('modal-reset')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold py-2.5 rounded-xl text-sm">ยกเลิก</button>
+                <button onclick="confirmResetData()" class="flex-1 bg-rose-500 hover:bg-rose-600 text-white font-semibold py-2.5 rounded-xl text-sm">รีเซ็ตเลย</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: Google Sheets Sync Settings -->
+    <div id="modal-sync" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-emerald-100">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <span class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center">📊</span>
+                    <span>เชื่อมต่อ Google Sheets (Apps Script)</span>
+                </h3>
+                <button onclick="closeModal('modal-sync')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3.5 text-xs text-emerald-900 space-y-1">
+                    <p class="font-bold">💡 วิธีเชื่อมต่อฐานข้อมูลครอบครัว:</p>
+                    <p>1. นำโค้ด <b>Code.gs</b> ไปวางใน Google Sheets (ส่วนขยาย &gt; Apps Script)</p>
+                    <p>2. กด <b>Deploy &gt; Web app</b> (ตั้งสิทธิ์เป็น <b>ทุกคน / Anyone</b>) แล้วคัดลอก URL มาวางด้านล่าง</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Google Apps Script Web App URL</label>
+                    <input type="url" id="gas-url-input" placeholder="https://script.google.com/macros/s/..../exec" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-mono text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                    <button type="button" onclick="saveGasUrlAndPush()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-semibold py-2.5 px-4 rounded-xl text-xs shadow-sm transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <span>บันทึก URL & ส่งข้อมูลขึ้น Sheets</span>
+                    </button>
+                    <button type="button" onclick="pullFromGoogleSheets()" class="bg-sky-500 hover:bg-sky-600 text-white font-semibold py-2.5 px-4 rounded-xl text-xs shadow-sm transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-cloud-arrow-down"></i>
+                        <span>ดึงข้อมูลล่าสุดจาก Sheets</span>
+                    </button>
+                </div>
+
+                <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                    <button type="button" onclick="disconnectGoogleSheets()" class="text-xs text-rose-500 hover:underline">ยกเลิกการเชื่อมต่อ</button>
+                    <button type="button" onclick="closeModal('modal-sync')" class="text-xs font-semibold text-slate-500 hover:text-slate-700 px-3 py-1.5">ปิดหน้าต่าง</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. GLOBAL DESTINATIONS & REGIONAL RULES
+        // ==========================================
+        const WORLD_PRESETS = [
+            // Asia
+            { label: 'โตเกียว, ญี่ปุ่น (Tokyo, Japan)', keywords: ['ญี่ปุ่น', 'japan', 'โตเกียว', 'tokyo', 'โอซาก้า', 'osaka', 'ฮอกไกโด', 'hokkaido', 'เกียวโต', 'ฟุกุโอกะ'], type: 'international', weather: 'cold', region: 'japan', emoji: '🗾', plug: 'Type A (ขาแบน 2 ขา 100V)' },
+            { label: 'โซล, เกาหลีใต้ (Seoul, South Korea)', keywords: ['เกาหลี', 'korea', 'โซล', 'seoul', 'ปูซาน', 'busan', 'เชจู', 'jeju'], type: 'international', weather: 'cold', region: 'korea', emoji: '🇰🇷', plug: 'Type C / F (ขากลม 2 ขา 220V)' },
+            { label: 'ไทเป, ไต้หวัน (Taipei, Taiwan)', keywords: ['ไต้หวัน', 'taiwan', 'ไทเป', 'taipei', 'เกาสง', 'อาลีซาน'], type: 'international', weather: 'mild', region: 'taiwan', emoji: '🧋', plug: 'Type A / B (ขาแบน 110V)' },
+            { label: 'สิงคโปร์ (Singapore)', keywords: ['สิงคโปร์', 'singapore'], type: 'international', weather: 'hot', region: 'singapore', emoji: '🦁', plug: 'Type G (3 ขาเหลี่ยม 230V)' },
+            { label: 'ฮ่องกง / มาเก๊า (Hong Kong / Macau)', keywords: ['ฮ่องกง', 'hong kong', 'มาเก๊า', 'macau'], type: 'international', weather: 'mild', region: 'hongkong', emoji: '🏙️', plug: 'Type G (3 ขาเหลี่ยม 220V)' },
+            { label: 'ฮานอย / ดานัง, เวียดนาม (Vietnam)', keywords: ['เวียดนาม', 'vietnam', 'ฮานอย', 'ดานัง', 'โฮจิมินห์', 'ซาปา', 'ฟูก๊วก'], type: 'international', weather: 'mild', region: 'asean', emoji: '🇻🇳', plug: 'Type A / C (ใช้ร่วมกับไทยได้)' },
+            { label: 'เซี่ยงไฮ้ / ปักกิ่ง, จีน (China)', keywords: ['จีน', 'china', 'เซี่ยงไฮ้', 'ปักกิ่ง', 'เฉิงตู', 'คุนหมิง', 'กวางโจว'], type: 'international', weather: 'cold', region: 'china', emoji: '🐼', plug: 'Type A / I (ขาแบน / ขาเฉียง)' },
+            { label: 'บาหลี, อินโดนีเซีย (Bali, Indonesia)', keywords: ['บาหลี', 'bali', 'อินโดนีเซีย', 'indonesia', 'จาการ์ตา'], type: 'international', weather: 'hot', region: 'asean', emoji: '🌴', plug: 'Type C / F (ขากลม 2 ขา)' },
+            { label: 'มัลดีฟส์ (Maldives)', keywords: ['มัลดีฟส์', 'maldives'], type: 'international', weather: 'hot', region: 'maldives', emoji: '🏝️', plug: 'Type G / D (ควรพก Universal Adapter)' },
+            { label: 'ดูไบ, สหรัฐอาหรับเอมิเรตส์ (Dubai, UAE)', keywords: ['ดูไบ', 'dubai', 'อาบูดาบี', 'uae', 'ตะวันออกกลาง'], type: 'international', weather: 'hot', region: 'middle_east', emoji: '🕌', plug: 'Type G (3 ขาเหลี่ยม)' },
+
+            // Europe
+            { label: 'ลอนดอน, สหราชอาณาจักร (London, UK)', keywords: ['อังกฤษ', 'uk', 'ลอนดอน', 'london', 'สหราชอาณาจักร', 'สกอตแลนด์', 'แมนเชสเตอร์'], type: 'international', weather: 'mild', region: 'uk', emoji: '🇬🇧', plug: 'Type G (3 ขาเหลี่ยม 230V)' },
+            { label: 'ปารีส, ฝรั่งเศส (Paris, France)', keywords: ['ฝรั่งเศส', 'france', 'ปารีส', 'paris', 'ยุโรป', 'europe'], type: 'international', weather: 'cold', region: 'europe', emoji: '🇫🇷', plug: 'Type C / E (ขากลม 2 ขา 230V)' },
+            { label: 'ซูริก / อินเทอร์ลาเคน, สวิตเซอร์แลนด์ (Switzerland)', keywords: ['สวิต', 'สวิส', 'switzerland', 'ซูริก', 'zurich', 'ลูเซิร์น', 'เซอร์แมท'], type: 'international', weather: 'cold', region: 'europe', emoji: '🏔️', plug: 'Type J / C (ขากลม 230V)' },
+            { label: 'โรม / มิลาน, อิตาลี (Rome, Italy)', keywords: ['อิตาลี', 'italy', 'โรม', 'rome', 'มิลาน', 'เวนิส'], type: 'international', weather: 'mild', region: 'europe', emoji: '🇮🇹', plug: 'Type F / L (ขากลม 230V)' },
+            { label: 'มิวนิก / แฟรงก์เฟิร์ต, เยอรมนี (Germany)', keywords: ['เยอรมัน', 'เยอรมนี', 'germany', 'มิวนิก', 'เบอร์ลิน', 'แฟรงก์เฟิร์ต'], type: 'international', weather: 'cold', region: 'europe', emoji: '🇩🇪', plug: 'Type F (ขากลม 2 ขา 230V)' },
+            { label: 'เรคยาวิก, ไอซ์แลนด์ (Iceland)', keywords: ['ไอซ์แลนด์', 'iceland', 'เรคยาวิก', 'แสงเหนือ', 'นอร์เวย์', 'ฟินแลนด์', 'สวีเดน'], type: 'international', weather: 'cold', region: 'europe', emoji: '🌌', plug: 'Type F (ขากลม 2 ขา 230V)' },
+
+            // Americas & Oceania
+            { label: 'นิวยอร์ก / ลอสแอนเจลิส, สหรัฐอเมริกา (USA)', keywords: ['อเมริกา', 'usa', 'สหรัฐ', 'นิวยอร์ก', 'new york', 'แอลเอ', 'los angeles', 'ซานฟรานซิสโก', 'แคนาดา', 'canada'], type: 'international', weather: 'cold', region: 'americas', emoji: '🇺🇸', plug: 'Type A / B (ขาแบน 120V)' },
+            { label: 'ซิดนีย์ / เมลเบิร์น, ออสเตรเลีย (Australia)', keywords: ['ออสเตรเลีย', 'australia', 'ซิดนีย์', 'sydney', 'เมลเบิร์น', 'melbourne'], type: 'international', weather: 'mild', region: 'oceania', emoji: '🇦🇺', plug: 'Type I (ขาแบนเฉียง 3 ขา 230V)' },
+            { label: 'ควีนส์ทาวน์ / โอ๊คแลนด์, นิวซีแลนด์ (New Zealand)', keywords: ['นิวซีแลนด์', 'new zealand', 'โอ๊คแลนด์', 'ควีนส์ทาวน์'], type: 'international', weather: 'cold', region: 'oceania', emoji: '🥝', plug: 'Type I (ขาแบนเฉียง 230V)' },
+
+            // Thailand Domestic
+            { label: 'ภูเก็ต, ประเทศไทย (Phuket)', keywords: ['ภูเก็ต', 'phuket', 'กระบี่', 'สมุย', 'พังงา', 'หลีเป๊ะ', 'ทะเล', 'หัวหิน', 'พัทยา'], type: 'domestic', weather: 'hot', region: 'th_sea', emoji: '🏝️', plug: 'Type A / B / C (ปลั๊กไทยมาตรฐาน)' },
+            { label: 'เชียงใหม่, ประเทศไทย (Chiang Mai)', keywords: ['เชียงใหม่', 'chiang mai', 'เชียงราย', 'น่าน', 'แม่ฮ่องสอน', 'เขาใหญ่', 'ภูทับเบิก', 'ดอย'], type: 'domestic', weather: 'mild', region: 'th_mountain', emoji: '⛰️', plug: 'Type A / B / C (ปลั๊กไทยมาตรฐาน)' },
+            { label: 'กรุงเทพฯ / ภาคกลาง, ประเทศไทย', keywords: ['กรุงเทพ', 'bangkok', 'อยุธยา', 'กาญจนบุรี', 'ขอนแก่น', 'อุดร', 'สงขลา', 'หาดใหญ่'], type: 'domestic', weather: 'hot', region: 'th_general', emoji: '🇹🇭', plug: 'Type A / B / C (ปลั๊กไทยมาตรฐาน)' }
+        ];
+
+        const REGIONAL_RULES_DB = {
+            japan: {
+                tip: 'เดินเยอะมากวันละ 15,000+ ก้าว! เตรียมรองเท้าเดินสบาย ปลั๊กขาแบน 2 ขา (Type A) และลงทะเบียน Visit Japan Web ล่วงหน้า',
+                rules: [
+                    { title: 'ห้ามนำเข้าเนื้อสัตว์และผลิตภัณฑ์แปรรูปทุกชนิด', desc: 'ไส้กรอก หมูหยอง แหนม หมูแผ่น มาม่ารสหมูสับ ผลไม้สด ผักสด <b>ห้ามนำเข้าเด็ดขาด</b> โทษปรับสูงสุด 3 ล้านเยน!', icon: '🥩' },
+                    { title: 'ยาต้องห้ามบางชนิด (Pseudoephedrine / Codeine)', desc: 'ยาแก้หวัดสูตรผสมซูโดอีเฟดรีน ยาแก้ไอที่มีโคเดอีน และกัญชา/กัญชง ผิดกฎหมายญี่ปุ่นร้ายแรง', icon: '💊' },
+                    { title: 'การช้อปปิ้ง Tax-Free', desc: 'สินค้าปลอดภาษีที่ซีลถุงแล้ว ห้ามแกะใช้ในญี่ปุ่น และของเหลวเกิน 100ml ต้องโหลดใต้เครื่องเท่านั้น', icon: '🛍️' }
+                ]
+            },
+            korea: {
+                tip: 'ปลั๊กไฟเป็นแบบขากลม 2 ขา (Type C/F) เตรียมบัตร T-Money สำหรับขึ้นรถไฟ และตรวจสอบสิทธิ์ K-ETA / Q-Code ก่อนเดินทาง',
+                rules: [
+                    { title: 'ห้ามนำเข้าเนื้อสัตว์ ผลไม้สด และเมล็ดพันธุ์', desc: 'ผลิตภัณฑ์จากหมู ไก่ วัว รวมถึงผลไม้สดจากไทย ถูกยึดและปรับสูงสุด 10 ล้านวอน', icon: '🚫' },
+                    { title: 'เครื่องสำอาง / สกินแคร์ขาช้อป', desc: 'ขากลับซื้อสกินแคร์ขวดเกิน 100ml หรือมาสก์หน้าจำนวนมาก ต้องโหลดใต้เครื่องเท่านั้น', icon: '🧴' }
+                ]
+            },
+            taiwan: {
+                tip: 'อากาศแปรปรวนและมีฝนปรอยบ่อย ควรพกร่มพับเล็กๆ บัตร EasyCard และอย่าลืมลงทะเบียนลุ้นโชค Taiwan the Lucky Land!',
+                rules: [
+                    { title: 'โทษปรับหนักมากหากนำเข้าเนื้อสัตว์แปรรูป!', desc: 'ไต้หวันตรวจเข้มงวดเรื่องโรคอหิวาต์แอฟริกาในสุกร (ASF) ห้ามพกหมูหยอง แคบหมู ไส้กรอก เข้าประเทศ ปรับเริ่มต้น 200,000 NTD!', icon: '🐷' },
+                    { title: 'ห้ามนำเข้าบุหรี่ไฟฟ้าทุกชนิด', desc: 'บุหรี่ไฟฟ้าและน้ำยาเป็นสิ่งผิดกฎหมายในไต้หวัน มีโทษปรับสูง', icon: '🚭' }
+                ]
+            },
+            singapore: {
+                tip: 'อากาศร้อนชื้นคล้ายไทย ฝนตกบ่อยควรพกร่มพับ และลงทะเบียน SG Arrival Card ออนไลน์ล่วงหน้าภายใน 3 วันก่อนบิน',
+                rules: [
+                    { title: 'ห้ามนำเข้าหมากฝรั่ง & บุหรี่ไฟฟ้าทุกชนิด!', desc: 'สิงคโปร์เข้มงวดมาก บุหรี่ไฟฟ้า (Vape) และหมากฝรั่งมีโทษปรับหนักมาก ห้ามพกติดตัวเด็ดขาด', icon: '🚭' },
+                    { title: 'SG Arrival Card', desc: 'ต้องกรอกข้อมูลออนไลน์ล่วงหน้าภายใน 3 วันก่อนเดินทางถึงสิงคโปร์', icon: '📱' }
+                ]
+            },
+            hongkong: {
+                tip: 'เตรียมบัตร Octopus Card สำหรับขึ้นรถไฟฟ้าและซื้อของ ปลั๊กไฟเป็นแบบ 3 ขาเหลี่ยม (Type G) และพกรองเท้าเดินสบาย',
+                rules: [
+                    { title: 'ห้ามนำเข้าบุหรี่ไฟฟ้าและสเปรย์พริกไทย', desc: 'ฮ่องกงมีกฎหมายห้ามนำเข้าบุหรี่ไฟฟ้าและอุปกรณ์ป้องกันตัวบางชนิด (เช่น สเปรย์พริกไทย) มีโทษจำคุกและปรับ', icon: '🚫' },
+                    { title: 'ข้อจำกัดบุหรี่ปลอดภาษี', desc: 'อนุญาตให้นำบุหรี่เข้าฮ่องกงได้ไม่เกิน 19 มวนเท่านั้น (น้อยกว่า 1 ซอง)', icon: '🚬' }
+                ]
+            },
+            china: {
+                tip: 'ดาวน์โหลดแอป Alipay / WeChat Pay ผูกบัตรเครดิตให้เรียบร้อย เพราะจีนใช้สังคมไร้เงินสดเกือบ 100% และเปิดโรมมิ่งเพื่อใช้งานแอปต่างๆ',
+                rules: [
+                    { title: 'ตรวจเข้ม Power Bank ที่สนามบินจีน!', desc: 'Power Bank ทุกก้อน<b>ต้องมีตัวเลขความจุ (mAh/Wh) พิมพ์ชัดเจนและไม่เลือนลาง</b> หากตัวเลขจางเจ้าหน้าที่จะยึดทันที', icon: '🔋' },
+                    { title: 'ห้ามนำไฟแช็กและไม้ขีดไฟขึ้นเครื่อง', desc: 'สนามบินในประเทศจีนห้ามพกไฟแช็กทั้งถือขึ้นเครื่องและโหลดใต้ท้องเครื่องเด็ดขาด', icon: '🔥' }
+                ]
+            },
+            europe: {
+                tip: 'พกกระเป๋าคาดเอวซ่อนเงินและสายคล้องมือถือกันมิจฉาชีพตามแหล่งท่องเที่ยว เตรียมประกันเดินทางเชงเก้นและสำเนาพาสปอร์ตติดตัว',
+                rules: [
+                    { title: 'ห้ามนำเข้าเนื้อสัตว์และผลิตภัณฑ์นมจากนอก EU', desc: 'อาหารที่มีส่วนผสมของเนื้อสัตว์และนมทุกชนิดจากประเทศไทย ห้ามนำเข้าสหภาพยุโรป', icon: '🧀' },
+                    { title: 'เงินสดเกิน 10,000 ยูโร ต้องสำแดง', desc: 'หากพกเงินสดรวมกันทั้งครอบครัวเกิน 10,000 EUR ต้องแจ้งศุลกากร', icon: '💶' }
+                ]
+            },
+            uk: {
+                tip: 'อากาศเปลี่ยนแปลงไวในวันเดียว (4 ฤดูใน 1 วัน) ควรพกเสื้อกันฝนแบบมีฮู้ดและร่มพับ ปลั๊กไฟเป็นแบบ 3 ขาเหลี่ยม (Type G)',
+                rules: [
+                    { title: 'ห้ามนำเข้าเนื้อสัตว์ นม และผลไม้สดจากนอก UK', desc: 'อาหารแปรรูปที่มีเนื้อสัตว์หรือผลิตภัณฑ์จากนม ห้ามนำเข้าสหราชอาณาจักร', icon: '🥩' },
+                    { title: 'ขอคืนภาษี (VAT Refund)', desc: 'ปัจจุบัน UK ยกเลิกระบบ Tax-Free Refund สำหรับนักท่องเที่ยวที่สนามบินแล้ว ยกเว้นให้ร้านค้าส่งตรงกลับไทย', icon: '🛍️' }
+                ]
+            },
+            americas: {
+                tip: 'กระเป๋าเดินทางไปอเมริกาควรใช้กุญแจล็อกมาตรฐาน TSA Lock เท่านั้น เพื่อป้องกันเจ้าหน้าที่สุ่มตรวจแล้วตัดกุญแจ',
+                rules: [
+                    { title: 'ต้องใช้กุญแจล็อกแบบ TSA Lock', desc: 'หากใช้กุญแจธรรมดาล็อกกระเป๋าโหลด เจ้าหน้าที่ TSA ของสหรัฐฯ สามารถตัดทำลายแม่กุญแจได้ทันทีเพื่อตรวจสอบ', icon: '🔒' },
+                    { title: 'ห้ามนำเข้าเนื้อสัตว์ ผลไม้สด และเมล็ดพันธุ์', desc: 'ศุลกากรสหรัฐฯ (CBP) เข้มงวดเรื่องอาหารและพืชผลทางการเกษตรมาก หากไม่สำแดงมีโทษปรับสูง', icon: '🍎' }
+                ]
+            },
+            oceania: {
+                tip: 'ออสเตรเลียและนิวซีแลนด์มีแดดแรงแม้ในวันที่อากาศเย็น ควรพกครีมกันแดด แว่นกันแดด และรองเท้าที่ล้างดินออกสะอาดแล้ว',
+                rules: [
+                    { title: 'กฎ Biosecurity เข้มงวดที่สุดในโลก!', desc: 'อาหารแห้ง ยาสมุนไพร ผลิตภัณฑ์จากไม้ เปลือกหอย หรือรองเท้าเดินป่าที่เปื้อนดิน <b>ต้องสำแดง (Declare)</b> ในใบเข้าเมืองทุกชิ้น', icon: '🌿' },
+                    { title: 'ห้ามนำเข้าผลไม้สด เนื้อสัตว์ และน้ำผึ้ง', desc: 'น้ำผึ้งและผลไม้สดเป็นของต้องห้ามร้ายแรงเพื่อป้องกันโรคระบาดในผึ้งและพืชท้องถิ่น', icon: '🍯' }
+                ]
+            },
+            maldives: {
+                tip: 'เตรียมครีมกันแดดแบบเป็นมิตรต่อปะการัง (Reef-safe) แว่นกันแดด และเช็คน้ำหนักกระเป๋า Seaplane (มักจำกัด 20kg + 5kg)',
+                rules: [
+                    { title: 'ห้ามนำเข้าเครื่องดื่มแอลกอฮอล์และเนื้อหมู', desc: 'มัลดีฟส์เป็นประเทศมุสลิม ห้ามนักท่องเที่ยวนำสุรา เบียร์ และผลิตภัณฑ์จากหมูเข้าประเทศโดยเด็ดขาด (จะถูกยึดที่สนามบิน)', icon: '🚫' },
+                    { title: 'ห้ามเก็บปะการังและเปลือกหอยกลับบ้าน', desc: 'ผิดกฎหมายคุ้มครองสิ่งแวดล้อมทางทะเลของมัลดีฟส์ มีโทษปรับสูง', icon: '🪸' }
+                ]
+            },
+            middle_east: {
+                tip: 'แต่งกายสุภาพมิดชิดเมื่อเข้าชมมัสยิดหรือสถานที่สำคัญ เตรียมแว่นกันแดดและครีมบำรุงผิวเพราะอากาศแห้ง',
+                rules: [
+                    { title: 'ตรวจสอบรายการยาประจำตัวก่อนเดินทาง', desc: 'ยาแก้ปวดหรือยานอนหลับบางชนิดถือเป็นยาควบคุมใน UAE ควรพกใบรับรองแพทย์ภาษาอังกฤษติดตัวไว้', icon: '💊' },
+                    { title: 'ห้ามนำเข้าเครื่องดื่มแอลกอฮอล์เกินกำหนด & สื่อลามก', desc: 'ปฏิบัติตามกฎหมายท้องถิ่นอย่างเคร่งครัด และขออนุญาตก่อนถ่ายรูปคนท้องถิ่น', icon: '📸' }
+                ]
+            },
+            asean: {
+                tip: 'พกสเปรย์กันยุง ยาแก้ท้องเสีย และทิชชู่เปียกติดกระเป๋าไว้เสมอ แลกเงินสกุลท้องถิ่นหรือเตรียมบัตร Travel Card',
+                rules: [
+                    { title: 'พาสปอร์ตต้องมีอายุเหลือเกิน 6 เดือน', desc: 'แม้ประเทศในอาเซียนส่วนใหญ่ไม่ต้องขอวีซ่า แต่พาสปอร์ตต้องมีอายุคงเหลือมากกว่า 6 เดือนนับจากวันเดินทาง', icon: '🛂' },
+                    { title: 'Power Bank & ของเหลวขึ้นเครื่อง', desc: 'ปฏิบัติตามมาตรฐานสากล IATA: Power Bank ห้ามโหลดใต้เครื่อง และของเหลวถือขึ้นเครื่องไม่เกิน 100ml', icon: '✈️' }
+                ]
+            },
+            general_intl: {
+                tip: 'ตรวจสอบอายุพาสปอร์ต (เหลือเกิน 6 เดือน) เงื่อนไขวีซ่า และพกหัวแปลงปลั๊กไฟ Universal Adapter ติดกระเป๋าไว้เสมอ',
+                rules: [
+                    { title: 'ห้ามนำเข้าเนื้อสัตว์แปรรูป ผลไม้สด และพืชพันธุ์', desc: 'ประเทศส่วนใหญ่ทั่วโลกมีกฎหมายศุลกากรห้ามนำเข้าผลิตภัณฑ์จากเนื้อสัตว์และผลไม้สดเพื่อป้องกันโรคระบาด', icon: '🥩' },
+                    { title: 'ยาประจำตัวควรมีฉลากภาษาอังกฤษชัดเจน', desc: 'หากมียาโรคประจำตัวจำนวนมาก ควรเก็บในซองยาเดิมที่มีชื่อผู้ป่วยและใบรับรองแพทย์ภาษาอังกฤษ', icon: '💊' },
+                    { title: 'กัญชาและกัญชงผิดกฎหมายร้ายแรงในต่างประเทศ', desc: 'ห้ามพกพาผลิตภัณฑ์ที่มีส่วนผสมของกัญชา/กัญชงออกนอกประเทศไทยโดยเด็ดขาด มีโทษหนักถึงจำคุก', icon: '🚫' }
+                ]
+            },
+            th_sea: {
+                tip: 'แดดแรงและลงน้ำบ่อย! เตรียมครีมกันแดด แว่นกันแดด ซองกันน้ำมือถือ และถุงสำหรับใส่เสื้อผ้าเปียกขากลับ',
+                rules: [
+                    { title: 'ห้ามเก็บปะการัง / เปลือกหอย / ทรายทะเล', desc: 'ผิดกฎหมายอุทยานแห่งชาติ มีโทษปรับและจำคุก และห้ามนำขึ้นเครื่องบินเด็ดขาด', icon: '🐚' },
+                    { title: 'สเปรย์กันแดดกระป๋องอัดแก๊ส', desc: 'สเปรย์กันแดดขนาดเกิน 100ml ต้องโหลดใต้ท้องเครื่องเท่านั้น ห้ามถือขึ้นห้องโดยสาร', icon: '🧴' }
+                ]
+            },
+            th_mountain: {
+                tip: 'อากาศเย็นช่วงเช้า-ค่ำ และเส้นทางภูเขาโค้งเยอะ! เตรียมเสื้อกันหนาว ยาแก้เมารถ และรองเท้าผ้าใบที่ยึดเกาะดี',
+                rules: [
+                    { title: 'ของฝากประเภทน้ำพริก / แคบหมู / ไส้อั่ว', desc: 'น้ำพริกหนุ่มหรือของเหลวเกิน 100ml ต้องแพ็คใส่กล่องปิดสนิทและโหลดใต้ท้องเครื่องเท่านั้น', icon: '🌶️' },
+                    { title: 'แบตเตอรี่กล้อง & โดรนถ่ายภาพ', desc: 'หากพกโดรนต้องขึ้นทะเบียน กสทช. และนำแบตเตอรี่ลิเธียมทั้งหมดถือขึ้นเครื่อง', icon: '🚁' }
+                ]
+            },
+            th_general: {
+                tip: 'พกบัตรประชาชนตัวจริง (หรือแอป ThaiD) สำหรับเช็คอินสนามบิน เตรียมร่มพับและยาสามัญประจำบ้านติดกระเป๋า',
+                rules: [
+                    { title: 'หลักฐานยืนยันตัวตนขึ้นเครื่องในประเทศ', desc: 'ผู้ใหญ่ใช้บัตรประชาชนตัวจริง หรือแอป ThaiD ส่วนเด็กใช้สูติบัตรตัวจริงหรือพาสปอร์ต', icon: '🪪' },
+                    { title: 'ของเหลวและ Power Bank', desc: 'Power Bank ห้ามโหลดใต้ท้องเครื่อง และของเหลวถือขึ้นเครื่องจำกัดชิ้นละไม่เกิน 100ml', icon: '🔋' }
+                ]
+            }
+        };
+
+        const CATEGORIES = {
+            documents: { label: 'เอกสารสำคัญ', icon: '📄', color: 'bg-purple-100 text-purple-700 border-purple-200' },
+            clothing: { label: 'เสื้อผ้า & เครื่องแต่งกาย', icon: '👕', color: 'bg-sky-100 text-sky-700 border-sky-200' },
+            gadgets: { label: 'อุปกรณ์ไอที & ปลั๊กไฟ', icon: '🔌', color: 'bg-amber-100 text-amber-700 border-amber-200' },
+            health: { label: 'ยา & ของใช้ส่วนตัว', icon: '💊', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+            special: { label: 'ของใช้เด็ก / อื่นๆ', icon: '🧸', color: 'bg-rose-100 text-rose-700 border-rose-200' }
+        };
+
+        // Helper to format YYYY-MM-DD from offset days
+        function getOffsetDateStr(offsetDays) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // Default 5-person family sample data: แม่, พ่อ, ฉัน, น้องชาย, น้องชายคนเล็ก
+        function getDefaultState() {
+            return {
+                tripType: 'international',
+                destinationName: 'โตเกียว, ญี่ปุ่น (Tokyo, Japan)',
+                weather: 'cold',
+                startDate: getOffsetDateStr(14),
+                endDate: getOffsetDateStr(19),
+                activeMemberView: 'ALL', // 'ALL' = Mom's Master Dashboard, or memberId
+                members: [
+                    { id: 'm1', name: 'แม่', avatar: '👩', isChief: true, color: 'rose' },
+                    { id: 'm2', name: 'พ่อ', avatar: '👨', isChief: false, color: 'sky' },
+                    { id: 'm3', name: 'ฉัน', avatar: '🧑', isChief: false, color: 'teal' },
+                    { id: 'm4', name: 'น้องชาย', avatar: '👦', isChief: false, color: 'amber' },
+                    { id: 'm5', name: 'น้องชายคนเล็ก', avatar: '👶', isChief: false, color: 'purple' }
+                ],
+                items: [
+                    // แม่ (Chief Packer)
+                    { id: 'i1', memberId: 'm1', name: 'พาสปอร์ตของทุกคนในบ้าน (แม่ พ่อ ฉัน น้องๆ)', category: 'documents', qty: 5, bagType: 'carry', packed: true },
+                    { id: 'i2', memberId: 'm1', name: 'ตั๋วเครื่องบิน & เอกสารจองโรงแรม', category: 'documents', qty: 1, bagType: 'carry', packed: true },
+                    { id: 'i3', memberId: 'm1', name: 'กระเป๋ายาสามัญประจำบ้าน (พารา, ยาแก้ไข้เด็ก, พลาสเตอร์)', category: 'health', qty: 1, bagType: 'checked', packed: true },
+                    { id: 'i4', memberId: 'm1', name: 'เสื้อโค้ทกันหนาว & ผ้าพันคอ', category: 'clothing', qty: 2, bagType: 'checked', packed: false },
+                    { id: 'i5', memberId: 'm1', name: 'ครีมบำรุงผิว & เครื่องสำอาง (ขวดไม่เกิน 100ml)', category: 'health', qty: 1, bagType: 'carry', packed: false },
+                    
+                    // พ่อ
+                    { id: 'i6', memberId: 'm2', name: 'Pocket WiFi / ซิมโรมมิ่งต่างประเทศ', category: 'gadgets', qty: 1, bagType: 'carry', packed: true },
+                    { id: 'i7', memberId: 'm2', name: 'Power Bank 20,000 mAh (ห้ามโหลดใต้เครื่อง!)', category: 'gadgets', qty: 2, bagType: 'carry', packed: true },
+                    { id: 'i8', memberId: 'm2', name: 'ปลั๊กพ่วง & หัวแปลง Universal Adapter', category: 'gadgets', qty: 1, bagType: 'checked', packed: false },
+                    { id: 'i9', memberId: 'm2', name: 'เสื้อแจ็คเก็ตกันลม & กางเกงขายาว', category: 'clothing', qty: 5, bagType: 'checked', packed: true },
+                    
+                    // ฉัน
+                    { id: 'i10', memberId: 'm3', name: 'เสื้อกันหนาว & ชุดเที่ยวถ่ายรูป', category: 'clothing', qty: 5, bagType: 'checked', packed: true },
+                    { id: 'i11', memberId: 'm3', name: 'หูฟัง & สายชาร์จมือถือ', category: 'gadgets', qty: 1, bagType: 'carry', packed: true },
+                    { id: 'i12', memberId: 'm3', name: 'รองเท้าผ้าใบเดินสบาย', category: 'clothing', qty: 1, bagType: 'checked', packed: false },
+
+                    // น้องชาย
+                    { id: 'i13', memberId: 'm4', name: 'เสื้อฮู้ดกันหนาว & กางเกงวอร์ม', category: 'clothing', qty: 5, bagType: 'checked', packed: true },
+                    { id: 'i14', memberId: 'm4', name: 'เครื่องเกมพกพา / แท็บเล็ตดูการ์ตูนบนเครื่อง', category: 'gadgets', qty: 1, bagType: 'carry', packed: false },
+                    { id: 'i15', memberId: 'm4', name: 'หมวกไหมพรม & ถุงมือกันหนาว', category: 'clothing', qty: 1, bagType: 'checked', packed: false },
+
+                    // น้องชายคนเล็ก
+                    { id: 'i16', memberId: 'm5', name: 'ชุดกันหนาวเด็กอุ่นๆ & ถุงเท้ากันลื่น', category: 'clothing', qty: 6, bagType: 'checked', packed: true },
+                    { id: 'i17', memberId: 'm5', name: 'ตุ๊กตาตัวโปรด & สมุดระบายสีแก้เบื่อบนเครื่อง', category: 'special', qty: 1, bagType: 'carry', packed: true },
+                    { id: 'i18', memberId: 'm5', name: 'ขนมเด็ก & กระติกน้ำส่วนตัว (เทน้ำทิ้งก่อนตรวจค้น)', category: 'special', qty: 1, bagType: 'carry', packed: false }
+                ]
+            };
+        }
+
+        // Application State (v2 key to load updated 5 family members & global trip fields cleanly)
+        let state = loadState();
+        let masterFilterMissingOnly = false;
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem('familyPackState_v2');
+                if (saved) return JSON.parse(saved);
+            } catch (e) {
+                console.error('Error loading state:', e);
+            }
+            return getDefaultState();
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem('familyPackState_v2', JSON.stringify(state));
+                // Auto-sync to Google Sheets in background if connected
+                syncToGoogleSheetsSilent();
+            } catch (e) {
+                console.error('Error saving state:', e);
+            }
+        }
+
+        // Helper: Match user's free-text destination to a preset/region
+        function resolveDestinationMeta(destText) {
+            const text = (destText || '').toLowerCase().trim();
+            for (const preset of WORLD_PRESETS) {
+                if (preset.label.toLowerCase() === text || preset.keywords.some(kw => text.includes(kw))) {
+                    return preset;
+                }
+            }
+            // Fallback for any custom place in the world
+            if (state.tripType === 'domestic') {
+                return {
+                    label: destText || 'ท่องเที่ยวในประเทศไทย',
+                    type: 'domestic',
+                    weather: state.weather,
+                    region: 'th_general',
+                    emoji: '🇹🇭',
+                    plug: 'Type A / B / C (ปลั๊กไทยมาตรฐาน)'
+                };
+            }
+            return {
+                label: destText || 'ต่างประเทศทั่วโลก',
+                type: 'international',
+                weather: state.weather,
+                region: 'general_intl',
+                emoji: '🌍',
+                plug: 'แนะนำพก Universal Adapter (รองรับทั่วโลก)'
+            };
+        }
+
+        // Helper: Calculate days, nights, and countdown
+        function calculateTripDaysInfo() {
+            if (!state.startDate || !state.endDate) {
+                return { days: 5, nights: 4, label: '5 วัน 4 คืน', countdownText: '🗓️ เลือกวันเดินทางเพื่อดูนับถอยหลัง' };
+            }
+            const start = new Date(state.startDate + 'T00:00:00');
+            const end = new Date(state.endDate + 'T00:00:00');
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            const diffTime = end - start;
+            let nights = Math.round(diffTime / (1000 * 60 * 60 * 24));
+            if (nights < 0) nights = 0;
+            const days = nights + 1;
+
+            const daysUntil = Math.round((start - today) / (1000 * 60 * 60 * 24));
+            let countdownText = '';
+            if (daysUntil > 0) {
+                countdownText = `⏳ อีก ${daysUntil} วันจะออกเดินทาง!`;
+            } else if (daysUntil === 0) {
+                countdownText = `🛫 ออกเดินทางวันนี้แล้ว! เช็คของให้ครบนะ`;
+            } else {
+                countdownText = `✈️ ทริปที่ผ่านมาแล้ว (${Math.abs(daysUntil)} วันที่แล้ว)`;
+            }
+
+            return {
+                days,
+                nights,
+                label: nights === 0 ? 'ไปเช้า-เย็นกลับ (1 วัน)' : `${days} วัน ${nights} คืน`,
+                countdownText
+            };
+        }
+
+        // ==========================================
+        // 2. INITIALIZATION & UI RENDERING
+        // ==========================================
+        window.onload = function() {
+            populateWorldDatalist();
+            updateCloudStatusUI();
+            renderTripControls();
+            renderMemberTabs();
+            renderChecklistContent();
+            renderRulesView();
+            // Auto pull latest data if URL is already configured
+            if (getGasUrl()) {
+                pullFromGoogleSheets(true);
+            }
+        };
+
+        function populateWorldDatalist() {
+            const datalist = document.getElementById('world-destinations-list');
+            datalist.innerHTML = WORLD_PRESETS.map(p => `<option value="${p.label}">`).join('');
+        }
+            ],
+            international: [
+                {
+                    id: 'jp',
+                    name: 'ญี่ปุ่น (โตเกียว, โอซาก้า, ฮอกไกโด)',
+                    emoji: '🗾',
+                    tip: 'เดินเยอะมากวันละ 15,000+ ก้าว! เตรียมรองเท้าเดินสบาย ปลั๊กไฟขาแบน 2 ขา (Type A) และลงทะเบียน Visit Japan Web ล่วงหน้า',
+                    rules: [
+                        { title: 'ห้ามนำเข้าเนื้อสัตว์และผลิตภัณฑ์แปรรูปทุกชนิด', desc: 'ไส้กรอก หมูหยอง แหนม หมูแผ่น มาม่ารสหมูสับ ผลไม้สด ผักสด <b>ห้ามนำเข้าเด็ดขาด</b> โทษปรับสูงสุด 3 ล้านเยน!', icon: '🥩' },
+                        { title: 'ยาต้องห้ามบางชนิด (Pseudoephedrine / Codeine)', desc: 'ยาแก้หวัดสูตรผสมซูโดอีเฟดรีน ยาแก้ไอที่มีโคเดอีน และกัญชา/กัญชง ผิดกฎหมายญี่ปุ่นร้ายแรง', icon: '💊' },
+                        { title: 'การช้อปปิ้ง Tax-Free', desc: 'สินค้าปลอดภาษีที่ซีลถุงแล้ว ห้ามแกะใช้ในญี่ปุ่น และของเหลวเกิน 100ml ต้องโหลดใต้เครื่องเท่านั้น', icon: '🛍️' }
+                    ],
+                    essentials: [
+                        { name: 'พาสปอร์ต (อายุเหลือเกิน 6 เดือน)', category: 'documents', qty: 1, bagType: 'carry', target: 'all' },
+                        { name: 'QR Code Visit Japan Web', category: 'documents', qty: 1, bagType: 'carry', target: 'm1' },
+                        { name: 'ปลั๊กแปลงไฟขาแบน (Type A)', category: 'gadgets', qty: 2, bagType: 'carry', target: 'm1' },
+                        { name: 'แผ่นแปะแก้ปวดเมื่อยขา', category: 'health', qty: 1, bagType: 'checked', target: 'm5' }
+                    ]
+                },
+                {
+                    id: 'kr',
+                    name: 'เกาหลีใต้ (โซล, ปูซาน, เชจู)',
+                    emoji: '🇰🇷',
+                    tip: 'ปลั๊กไฟเป็นแบบขากลม 2 ขา (Type C/F) อย่าลืมลง K-ETA (หากเข้าเกณฑ์) และเตรียมบัตร T-Money สำหรับขึ้นรถไฟ',
+                    rules: [
+                        { title: 'ห้ามนำเข้าเนื้อสัตว์ ผลไม้สด และเมล็ดพันธุ์', desc: 'ผลิตภัณฑ์จากหมู ไก่ วัว รวมถึงผลไม้สดจากไทย ถูกยึดและปรับสูงสุด 10 ล้านวอน', icon: '🚫' },
+                        { title: 'เครื่องสำอาง / สกินแคร์ขาช้อป', desc: 'ขากลับซื้อสกินแคร์ขวดเกิน 100ml หรือมาสก์หน้าจำนวนมาก ต้องโหลดใต้เครื่องเท่านั้น', icon: '🧴' }
+                    ],
+                    essentials: [
+                        { name: 'พาสปอร์ต & เอกสาร K-ETA / ตั๋วขากลับ', category: 'documents', qty: 1, bagType: 'carry', target: 'all' },
+                        { name: 'ปลั๊กแปลงไฟขากลม (Type C/F)', category: 'gadgets', qty: 2, bagType: 'carry', target: 'm1' },
+                        { name: 'ลิปมัน & ครีมบำรุงผิวกันแห้ง', category: 'health', qty: 1, bagType: 'carry', target: 'all' }
+                    ]
+                },
+                {
+                    id: 'sg',
+                    name: 'สิงคโปร์ (Singapore)',
+                    emoji: '🦁',
+                    tip: 'อากาศร้อนชื้นคล้ายไทย ฝนตกบ่อยควรพกร่มพับเล็กๆ และลงทะเบียน SG Arrival Card ล่วงหน้า 3 วันก่อนบิน',
+                    rules: [
+                        { title: 'ห้ามนำเข้าหมากฝรั่ง & บุหรี่ไฟฟ้าทุกชนิด!', desc: 'สิงคโปร์เข้มงวดมาก บุหรี่ไฟฟ้า (Vape) และหมากฝรั่งมีโทษปรับหนักมาก ห้ามพกติดตัวเด็ดขาด', icon: '🚭' },
+                        { title: 'SG Arrival Card', desc: 'ต้องกรอกข้อมูลออนไลน์ล่วงหน้าภายใน 3 วันก่อนเดินทางถึงสิงคโปร์', icon: '📱' }
+                    ],
+                    essentials: [
+                        { name: 'พาสปอร์ต & SG Arrival Card', category: 'documents', qty: 1, bagType: 'carry', target: 'all' },
+                        { name: 'หัวแปลงปลั๊ก 3 ขาเหลี่ยม (Type G)', category: 'gadgets', qty: 2, bagType: 'carry', target: 'm1' },
+                        { name: 'ร่มพับกันฝน / เสื้อกันฝน', category: 'clothing', qty: 1, bagType: 'carry', target: 'all' }
+                    ]
+                },
+                {
+                    id: 'eu',
+                    name: 'ยุโรป (สวิตเซอร์แลนด์, ฝรั่งเศส, อิตาลี)',
+                    emoji: '🏔️',
+                    tip: 'อากาศแปรปรวนและหนาวเย็น เตรียมเสื้อกันหนาวแบบ Layer ประกันการเดินทางเชงเก้น และกระเป๋าคาดเอวกันมิจฉาชีพ',
+                    rules: [
+                        { title: 'ห้ามนำเข้าเนื้อสัตว์และผลิตภัณฑ์นมจากนอก EU', desc: 'อาหารที่มีส่วนผสมของเนื้อสัตว์และนมทุกชนิด ห้ามนำเข้าสหภาพยุโรป', icon: '🧀' },
+                        { title: 'เงินสดเกิน 10,000 ยูโร ต้องสำแดง', desc: 'หากพกเงินสดรวมกันทั้งครอบครัวเกิน 10,000 EUR ต้องแจ้งศุลกากร', icon: '💶' }
+                    ],
+                    essentials: [
+                        { name: 'พาสปอร์ต + วีซ่าเชงเก้น + ประกันเดินทาง', category: 'documents', qty: 1, bagType: 'carry', target: 'all' },
+                        { name: 'กระเป๋าซ่อนเงิน / สายคล้องมือถือกันขโมย', category: 'special', qty: 1, bagType: 'carry', target: 'all' },
+                        { name: 'เสื้อฮีทเทค & เสื้อกันหนาวขนเป็ด', category: 'clothing', qty: 2, bagType: 'checked', target: 'all' }
+                    ]
+                }
+            ]
+        };
+
+        const CATEGORIES = {
+            documents: { label: 'เอกสารสำคัญ', icon: '📄', color: 'bg-purple-100 text-purple-700 border-purple-200' },
+            clothing: { label: 'เสื้อผ้า & เครื่องแต่งกาย', icon: '👕', color: 'bg-sky-100 text-sky-700 border-sky-200' },
+            gadgets: { label: 'อุปกรณ์ไอที & ปลั๊กไฟ', icon: '🔌', color: 'bg-amber-100 text-amber-700 border-amber-200' },
+            health: { label: 'ยา & ของใช้ส่วนตัว', icon: '💊', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+            special: { label: 'ของใช้เด็ก / ผู้สูงอายุ', icon: '🧸', color: 'bg-rose-100 text-rose-700 border-rose-200' }
+        };
+
+        // Default 5-person family sample data
+        function getDefaultState() {
+            return {
+                tripType: 'international',
+                destinationId: 'jp',
+                duration: '6 วัน 5 คืน',
+                activeMemberView: 'ALL', // 'ALL' = Mom's Master Dashboard, or memberId
+                members: [
+                    { id: 'm1', name: 'คุณแม่', avatar: '👩', isChief: true, color: 'rose' },
+                    { id: 'm2', name: 'คุณพ่อ', avatar: '👨', isChief: false, color: 'sky' },
+                    { id: 'm3', name: 'พี่ชาย', avatar: '👦', isChief: false, color: 'teal' },
+                    { id: 'm4', name: 'น้องสาว', avatar: '👧', isChief: false, color: 'amber' },
+                    { id: 'm5', name: 'คุณยาย', avatar: '👵', isChief: false, color: 'purple' }
+                ],
+                items: [
+                    // คุณแม่ (Chief Packer)
+                    { id: 'i1', memberId: 'm1', name: 'พาสปอร์ตของทุกคนในบ้าน + สำเนา', category: 'documents', qty: 5, bagType: 'carry', packed: true },
+                    { id: 'i2', memberId: 'm1', name: 'ตั๋วเครื่องบิน & เอกสารจองโรงแรม', category: 'documents', qty: 1, bagType: 'carry', packed: true },
+                    { id: 'i3', memberId: 'm1', name: 'กระเป๋ายาสามัญประจำบ้าน (พารา, แก้แพ้, พลาสเตอร์)', category: 'health', qty: 1, bagType: 'checked', packed: true },
+                    { id: 'i4', memberId: 'm1', name: 'เสื้อโค้ทกันหนาว & ผ้าพันคอ', category: 'clothing', qty: 2, bagType: 'checked', packed: false },
+                    { id: 'i5', memberId: 'm1', name: 'ครีมบำรุงผิว & เครื่องสำอาง (ขวดไม่เกิน 100ml)', category: 'health', qty: 1, bagType: 'carry', packed: false },
+                    
+                    // คุณพ่อ
+                    { id: 'i6', memberId: 'm2', name: 'Pocket WiFi / ซิมโรมมิ่ง', category: 'gadgets', qty: 1, bagType: 'carry', packed: true },
+                    { id: 'i7', memberId: 'm2', name: 'Power Bank 20,000 mAh (ห้ามโหลด!)', category: 'gadgets', qty: 2, bagType: 'carry', packed: true },
+                    { id: 'i8', memberId: 'm2', name: 'ปลั๊กพ่วง & หัวแปลง Universal Adapter', category: 'gadgets', qty: 1, bagType: 'checked', packed: false },
+                    { id: 'i9', memberId: 'm2', name: 'เสื้อยืด & กางเกงขายาว', category: 'clothing', qty: 5, bagType: 'checked', packed: true },
+                    
+                    // พี่ชาย
+                    { id: 'i10', memberId: 'm3', name: 'เสื้อกันหนาวมีฮู้ด', category: 'clothing', qty: 3, bagType: 'checked', packed: true },
+                    { id: 'i11', memberId: 'm3', name: 'หูฟัง & สายชาร์จมือถือ', category: 'gadgets', qty: 1, bagType: 'carry', packed: false },
+                    { id: 'i12', memberId: 'm3', name: 'รองเท้าผ้าใบคู่เก่ง', category: 'clothing', qty: 1, bagType: 'checked', packed: true },
+
+                    // น้องสาว
+                    { id: 'i13', memberId: 'm4', name: 'ตุ๊กตาเน่าตัวโปรด (เอาไว้นอน)', category: 'special', qty: 1, bagType: 'carry', packed: true },
+                    { id: 'i14', memberId: 'm4', name: 'ชุดกระโปรง & เลกกิ้งกันหนาว', category: 'clothing', qty: 5, bagType: 'checked', packed: false },
+                    { id: 'i15', memberId: 'm4', name: 'ขวดน้ำส่วนตัว (เทน้ำทิ้งก่อนผ่านตม.)', category: 'special', qty: 1, bagType: 'carry', packed: false },
+
+                    // คุณยาย
+                    { id: 'i16', memberId: 'm5', name: 'ยาประจำตัวคุณยาย (แบ่งใส่ตลับถือขึ้นเครื่อง)', category: 'special', qty: 1, bagType: 'carry', packed: true },
+                    { id: 'i17', memberId: 'm5', name: 'เสื้อไหมพรมอุ่นๆ & ถุงเท้าหนา', category: 'clothing', qty: 4, bagType: 'checked', packed: true },
+                    { id: 'i18', memberId: 'm5', name: 'ยาดมสมุนไพร & ยาหม่อง', category: 'health', qty: 2, bagType: 'carry', packed: false }
+                ]
+            };
+        }
+
+        // Application State
+        let state = loadState();
+        let masterFilterMissingOnly = false;
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem('familyPackState_v1');
+                if (saved) return JSON.parse(saved);
+            } catch (e) {
+                console.error('Error loading state:', e);
+            }
+            return getDefaultState();
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem('familyPackState_v1', JSON.stringify(state));
+            } catch (e) {
+                console.error('Error saving state:', e);
+            }
+        }
+
+        // ==========================================
+        // 2. INITIALIZATION & UI RENDERING
+        // ==========================================
+        window.onload = function() {
+            renderTripControls();
+            renderMemberTabs();
+            renderChecklistContent();
+            renderRulesView();
+        };
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-teal-600' : (type === 'warning' ? 'bg-amber-500' : 'bg-rose-500');
+            toast.className = `${bgColor} text-white px-4 py-3 rounded-2xl shadow-lg text-sm font-medium flex items-center gap-2 transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `<span>${type === 'success' ? '✅' : '✨'}</span><span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        // Trip & Destination Controls
+        function renderTripControls() {
+            const btnDom = document.getElementById('btn-domestic');
+            const btnInt = document.getElementById('btn-international');
+
+            if (state.tripType === 'domestic') {
+                btnDom.className = 'px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 bg-teal-500 text-white shadow-sm';
+                btnInt.className = 'px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 text-slate-600 hover:text-slate-800';
+            } else {
+                btnInt.className = 'px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 bg-sky-500 text-white shadow-sm';
+                btnDom.className = 'px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 text-slate-600 hover:text-slate-800';
+            }
+
+            // Weather buttons styling
+            ['hot', 'mild', 'cold'].forEach(w => {
+                const btn = document.getElementById(`weather-${w}`);
+                if (state.weather === w) {
+                    btn.className = 'py-2.5 px-2 rounded-2xl border-2 border-teal-500 bg-teal-50 text-teal-800 text-xs font-bold transition flex flex-col items-center justify-center gap-1 shadow-xs';
+                } else {
+                    btn.className = 'py-2.5 px-2 rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-slate-100 text-slate-600 text-xs font-semibold transition flex flex-col items-center justify-center gap-1';
+                }
+            });
+
+            // Destination input & icon
+            const destInput = document.getElementById('destination-input');
+            if (destInput.value !== state.destinationName) {
+                destInput.value = state.destinationName;
+            }
+            const meta = resolveDestinationMeta(state.destinationName);
+            document.getElementById('input-dest-icon').textContent = meta.emoji;
+
+            // Dates & Duration
+            document.getElementById('start-date').value = state.startDate || '';
+            document.getElementById('end-date').value = state.endDate || '';
+            document.getElementById('end-date').min = state.startDate || '';
+
+            const daysInfo = calculateTripDaysInfo();
+            document.getElementById('trip-duration-display').textContent = daysInfo.label;
+            document.getElementById('trip-countdown-badge').textContent = daysInfo.countdownText;
+
+            // Tip Banner
+            const ruleData = REGIONAL_RULES_DB[meta.region] || REGIONAL_RULES_DB.general_intl;
+            document.getElementById('dest-emoji').textContent = meta.emoji;
+            document.getElementById('dest-tip-text').innerHTML = `
+                <strong>คำแนะนำสำหรับ ${state.destinationName || 'ปลายทางของคุณ'}:</strong> ${ruleData.tip}
+                <span class="inline-block ml-1 text-xs font-semibold text-teal-700 bg-white/80 px-2 py-0.5 rounded-lg border border-teal-200">🔌 ${meta.plug}</span>
+            `;
+        }
+
+        function setTripType(type) {
+            state.tripType = type;
+            saveState();
+            renderTripControls();
+            renderRulesView();
+        }
+
+        function setWeather(weatherType) {
+            state.weather = weatherType;
+            saveState();
+            renderTripControls();
+        }
+
+        function handleDestinationInput(val) {
+            state.destinationName = val;
+            // Auto-detect tripType & weather if user picks a known preset
+            const matchedPreset = WORLD_PRESETS.find(p => p.label.toLowerCase() === val.toLowerCase().trim());
+            if (matchedPreset) {
+                state.tripType = matchedPreset.type;
+                state.weather = matchedPreset.weather;
+            }
+            saveState();
+            renderTripControls();
+            renderRulesView();
+        }
+
+        function quickSelectPlace(label, type, weather) {
+            state.destinationName = label;
+            state.tripType = type;
+            state.weather = weather;
+            saveState();
+            renderTripControls();
+            renderRulesView();
+            showToast(`เลือกปลายทาง "${label}" แล้ว`);
+        }
+
+        function clearDestinationInput() {
+            state.destinationName = '';
+            saveState();
+            renderTripControls();
+            document.getElementById('destination-input').focus();
+        }
+
+        function handleDateChange() {
+            const startVal = document.getElementById('start-date').value;
+            let endVal = document.getElementById('end-date').value;
+
+            if (startVal && endVal && endVal < startVal) {
+                endVal = startVal;
+                document.getElementById('end-date').value = endVal;
+            }
+
+            state.startDate = startVal;
+            state.endDate = endVal;
+            saveState();
+            renderTripControls();
+        }
+
+        function applySmartTemplate() {
+            const meta = resolveDestinationMeta(state.destinationName);
+            const daysInfo = calculateTripDaysInfo();
+            const outfitQty = Math.min(Math.max(daysInfo.days, 2), 14);
+            const chief = state.members.find(m => m.isChief) || state.members[0];
+            const dad = state.members.find(m => m.name.includes('พ่อ')) || chief;
+
+            const dynamicEssentials = [];
+
+            // 1. Documents based on Domestic vs International
+            if (state.tripType === 'international') {
+                dynamicEssentials.push(
+                    { name: 'พาสปอร์ต (อายุเหลือเกิน 6 เดือน)', category: 'documents', qty: 1, bagType: 'carry', target: 'all' },
+                    { name: 'ตั๋วเครื่องบิน & ใบจองที่พัก / ประกันเดินทาง', category: 'documents', qty: 1, bagType: 'carry', target: chief.id },
+                    { name: `หัวแปลงปลั๊กไฟ (${meta.plug.split('(')[0].trim()})`, category: 'gadgets', qty: 2, bagType: 'carry', target: dad.id }
+                );
+            } else {
+                dynamicEssentials.push(
+                    { name: 'บัตรประชาชนตัวจริง / สูติบัตรเด็ก', category: 'documents', qty: 1, bagType: 'carry', target: 'all' },
+                    { name: 'หลักฐานการจองตั๋ว & โรงแรม', category: 'documents', qty: 1, bagType: 'carry', target: chief.id }
+                );
+            }
+
+            // 2. Clothing based on Weather & Trip Days
+            if (state.weather === 'cold') {
+                dynamicEssentials.push(
+                    { name: 'เสื้อกันหนาว / เสื้อโค้ทอุ่นๆ', category: 'clothing', qty: Math.ceil(outfitQty / 2), bagType: 'checked', target: 'all' },
+                    { name: 'เสื้อลองจอน / ฮีทเทค & ถุงเท้าหนา', category: 'clothing', qty: outfitQty, bagType: 'checked', target: 'all' },
+                    { name: 'ลิปมัน & ครีมทามือกันผิวแห้งแตก', category: 'health', qty: 1, bagType: 'carry', target: 'all' }
+                );
+            } else if (state.weather === 'hot') {
+                dynamicEssentials.push(
+                    { name: 'เสื้อผ้าโปร่งสบาย / ชุดเที่ยว', category: 'clothing', qty: outfitQty, bagType: 'checked', target: 'all' },
+                    { name: 'ครีมกันแดด & แว่นกันแดด', category: 'health', qty: 1, bagType: 'checked', target: 'all' },
+                    { name: 'หมวกกันแดด / พัดลมพกพา', category: 'special', qty: 1, bagType: 'carry', target: 'all' }
+                );
+            } else {
+                dynamicEssentials.push(
+                    { name: 'เสื้อผ้าชุดเที่ยว & เสื้อคลุมกันลม', category: 'clothing', qty: outfitQty, bagType: 'checked', target: 'all' },
+                    { name: 'ร่มพับเล็ก / เสื้อกันฝนพกพา', category: 'special', qty: 1, bagType: 'carry', target: 'all' }
+                );
+            }
+
+            // 3. Common health kit for Mom
+            dynamicEssentials.push(
+                { name: 'ยาสามัญประจำบ้าน & พลาสเตอร์ปิดแผล', category: 'health', qty: 1, bagType: 'checked', target: chief.id }
+            );
+
+            let addedCount = 0;
+            dynamicEssentials.forEach(tmpl => {
+                const targetMembers = tmpl.target === 'all'
+                    ? state.members
+                    : [state.members.find(m => m.id === tmpl.target) || chief];
+
+                targetMembers.forEach(member => {
+                    const exists = state.items.some(i => i.memberId === member.id && i.name === tmpl.name);
+                    if (!exists) {
+                        state.items.push({
+                            id: 'item_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                            memberId: member.id,
+                            name: tmpl.name,
+                            category: tmpl.category,
+                            qty: tmpl.qty,
+                            bagType: tmpl.bagType,
+                            packed: false
+                        });
+                        addedCount++;
+                    }
+                });
+            });
+
+            saveState();
+            renderMemberTabs();
+            renderChecklistContent();
+            if (addedCount > 0) {
+                showToast(`เติมของจำเป็นสำหรับ "${state.destinationName || 'ทริปนี้'}" (${daysInfo.label}) อีก ${addedCount} รายการ!`);
+            } else {
+                showToast('มีรายการแนะนำครบอยู่ในกระเป๋าแล้วจ้า', 'warning');
+            }
+        }
+
+        // Main Tab Switching
+        function switchMainTab(tab) {
+            const tabChecklist = document.getElementById('tab-checklist');
+            const tabRules = document.getElementById('tab-rules');
+            const viewChecklist = document.getElementById('view-checklist');
+            const viewRules = document.getElementById('view-rules');
+
+            if (tab === 'checklist') {
+                tabChecklist.className = 'flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-teal-500 text-white shadow-sm';
+                tabRules.className = 'flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-50';
+                viewChecklist.classList.remove('hidden');
+                viewRules.classList.add('hidden');
+            } else {
+                tabRules.className = 'flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-rose-500 text-white shadow-sm';
+                tabChecklist.className = 'flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-50';
+                viewRules.classList.remove('hidden');
+                viewChecklist.classList.add('hidden');
+                renderRulesView();
+            }
+        }
+
+        // Render Member Tabs
+        function renderMemberTabs() {
+            const container = document.getElementById('member-tabs-container');
+            const chief = state.members.find(m => m.isChief) || state.members[0];
+            if (chief) {
+                document.getElementById('chief-packer-label').textContent = `${chief.name} 👑`;
+            }
+
+            const isAllActive = state.activeMemberView === 'ALL';
+            let html = `
+                <button onclick="selectMemberView('ALL')" class="shrink-0 px-4 py-2.5 rounded-2xl text-sm font-bold transition flex items-center gap-2 border ${
+                    isAllActive 
+                    ? 'bg-gradient-to-r from-rose-500 to-orange-400 text-white border-transparent shadow-md' 
+                    : 'bg-rose-50/60 text-rose-700 border-rose-200 hover:bg-rose-100'
+                }">
+                    <span>👑 ภาพรวมทั้งหมด (${chief ? chief.name : 'คนจัดหลัก'})</span>
+                </button>
+            `;
+
+            state.members.forEach(member => {
+                const memberItems = state.items.filter(i => i.memberId === member.id);
+                const packedCount = memberItems.filter(i => i.packed).length;
+                const isComplete = memberItems.length > 0 && packedCount === memberItems.length;
+                const isActive = state.activeMemberView === member.id;
+
+                html += `
+                    <button onclick="selectMemberView('${member.id}')" class="shrink-0 px-4 py-2.5 rounded-2xl text-sm font-semibold transition flex items-center gap-2 border ${
+                        isActive 
+                        ? 'bg-sky-500 text-white border-sky-500 shadow-md' 
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-sky-50'
+                    }">
+                        <span class="text-lg">${member.avatar}</span>
+                        <span>${member.name}</span>
+                        <span class="text-xs px-2 py-0.5 rounded-full ${
+                            isActive 
+                            ? 'bg-white/25 text-white' 
+                            : (isComplete ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600')
+                        }">
+                            ${packedCount}/${memberItems.length}
+                        </span>
+                    </button>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function selectMemberView(viewId) {
+            state.activeMemberView = viewId;
+            saveState();
+            renderMemberTabs();
+            renderChecklistContent();
+        }
+
+        // Render Checklist Content (Either Master Dashboard or Single Member)
+        function renderChecklistContent() {
+            const area = document.getElementById('checklist-content-area');
+            if (state.activeMemberView === 'ALL') {
+                renderMasterDashboard(area);
+            } else {
+                renderSingleMemberBag(area, state.activeMemberView);
+            }
+        }
+
+        // MASTER DASHBOARD (Mom's View)
+        function renderMasterDashboard(container) {
+            const totalItems = state.items.length;
+            const totalPacked = state.items.filter(i => i.packed).length;
+            const totalMissing = totalItems - totalPacked;
+            const overallPercent = totalItems === 0 ? 0 : Math.round((totalPacked / totalItems) * 100);
+            const chief = state.members.find(m => m.isChief) || state.members[0];
+
+            let memberCardsHtml = state.members.map(member => {
+                const mItems = state.items.filter(i => i.memberId === member.id);
+                const mPacked = mItems.filter(i => i.packed).length;
+                const mMissing = mItems.filter(i => !i.packed);
+                const pct = mItems.length === 0 ? 0 : Math.round((mPacked / mItems.length) * 100);
+
+                return `
+                    <div class="bg-white rounded-3xl p-5 cute-shadow border border-slate-100 cute-card flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-11 h-11 rounded-2xl bg-sky-50 flex items-center justify-center text-2xl border border-sky-100">
+                                        ${member.avatar}
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold text-slate-800 flex items-center gap-1.5">
+                                            ${member.name}
+                                            ${member.isChief ? '<span class="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">ผู้จัดหลัก 👑</span>' : ''}
+                                        </h4>
+                                        <p class="text-xs text-slate-500">จัดแล้ว ${mPacked} จาก ${mItems.length} รายการ</p>
+                                    </div>
+                                </div>
+                                <span class="text-lg font-extrabold ${pct === 100 ? 'text-emerald-500' : 'text-sky-600'}">${pct}%</span>
+                            </div>
+
+                            <!-- Progress Bar -->
+                            <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden mb-4">
+                                <div class="h-full rounded-full transition-all duration-500 ${pct === 100 ? 'bg-emerald-400' : 'bg-gradient-to-r from-teal-400 to-sky-400'}" style="width: ${pct}%"></div>
+                            </div>
+
+                            <!-- Missing Items Preview -->
+                            <div class="space-y-1.5 mb-4">
+                                <p class="text-xs font-semibold ${mMissing.length > 0 ? 'text-rose-500' : 'text-emerald-600'}">
+                                    ${mMissing.length > 0 ? `❗ ยังขาดอีก ${mMissing.length} อย่าง:` : '🎉 จัดกระเป๋าครบเรียบร้อยแล้ว!'}
+                                </p>
+                                ${mMissing.slice(0, 3).map(item => `
+                                    <div onclick="toggleItemPacked('${item.id}')" class="cursor-pointer flex items-center justify-between bg-rose-50/70 hover:bg-rose-100/80 px-3 py-1.5 rounded-xl text-xs text-slate-700 transition">
+                                        <span class="truncate pr-2">⬜ ${item.name}</span>
+                                        <span class="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white text-slate-500">x${item.qty}</span>
+                                    </div>
+                                `).join('')}
+                                ${mMissing.length > 3 ? `<p class="text-[11px] text-slate-400 pl-1">+ และอีก ${mMissing.length - 3} รายการ...</p>` : ''}
+                            </div>
+                        </div>
+
+                        <button onclick="selectMemberView('${member.id}')" class="w-full py-2.5 rounded-xl bg-slate-50 hover:bg-sky-50 text-sky-600 font-semibold text-xs border border-slate-200/80 transition flex items-center justify-center gap-1.5">
+                            <span>เปิดดูกระเป๋าของ${member.name}</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            // All Family Items List (with filter for Missing Only)
+            const filteredItems = masterFilterMissingOnly 
+                ? state.items.filter(i => !i.packed) 
+                : state.items;
+
+            let allItemsHtml = filteredItems.length === 0 
+                ? `<div class="text-center py-10 text-slate-400">
+                        <div class="text-4xl mb-2">🎉</div>
+                        <p class="font-semibold text-slate-600">สุดยอด! ไม่มีของที่ยังขาดเลย จัดครบ 100% แล้ว</p>
+                   </div>`
+                : filteredItems.map(item => {
+                    const owner = state.members.find(m => m.id === item.memberId) || { name: 'ไม่ระบุ', avatar: '🎒' };
+                    const cat = CATEGORIES[item.category] || CATEGORIES.clothing;
+                    return `
+                        <div class="flex items-center justify-between p-3.5 rounded-2xl border transition ${item.packed ? 'bg-slate-50/70 border-slate-100 opacity-75' : 'bg-white border-slate-200/80 hover:border-teal-300'}">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <button onclick="toggleItemPacked('${item.id}')" class="check-bounce w-6 h-6 rounded-lg flex items-center justify-center border-2 transition shrink-0 ${
+                                    item.packed ? 'bg-teal-500 border-teal-500 text-white' : 'border-slate-300 hover:border-teal-400 bg-white'
+                                }">
+                                    ${item.packed ? '<i class="fa-solid fa-check text-xs"></i>' : ''}
+                                </button>
+                                <div class="min-w-0">
+                                    <p class="text-sm font-semibold truncate ${item.packed ? 'line-through text-slate-400' : 'text-slate-800'}">
+                                        ${item.name} <span class="text-xs font-bold text-teal-600 ml-1">x${item.qty}</span>
+                                    </p>
+                                    <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                        <span class="text-[11px] font-medium bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-md">
+                                            ${owner.avatar} กระเป๋า${owner.name}
+                                        </span>
+                                        <span class="text-[11px] px-2 py-0.5 rounded-md border ${cat.color}">
+                                            ${cat.icon} ${cat.label}
+                                        </span>
+                                        <span class="text-[11px] px-2 py-0.5 rounded-md ${item.bagType === 'carry' ? 'bg-sky-50 text-sky-700' : 'bg-amber-50 text-amber-700'}">
+                                            ${item.bagType === 'carry' ? '🎒 ถือขึ้นเครื่อง' : '🧳 โหลดใต้เครื่อง'}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            <button onclick="deleteItem('${item.id}')" class="text-slate-300 hover:text-rose-500 p-2 transition shrink-0" title="ลบรายการ">
+                                <i class="fa-solid fa-trash-can text-sm"></i>
+                            </button>
+                        </div>
+                    `;
+                }).join('');
+
+            container.innerHTML = `
+                <!-- Overall Family Progress Banner -->
+                <div class="bg-gradient-to-r from-teal-500 via-sky-500 to-indigo-500 rounded-3xl p-6 text-white shadow-lg">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <span class="inline-block bg-white/20 backdrop-blur-sm text-xs font-semibold px-3 py-1 rounded-full mb-2">
+                                👑 แดชบอร์ดคนจัดกระเป๋าหลัก (${chief ? chief.name : 'คุณแม่'})
+                            </span>
+                            <h3 class="text-2xl font-bold">ความคืบหน้าการจัดกระเป๋าทั้งครอบครัว</h3>
+                            <p class="text-sm text-sky-100 mt-0.5">จัดลงกระเป๋าแล้ว <b>${totalPacked}</b> รายการ • ยังขาดอีก <b>${totalMissing}</b> รายการ</p>
+                        </div>
+                        <div class="flex items-center gap-4 bg-white/15 backdrop-blur-md px-5 py-3 rounded-2xl">
+                            <div class="text-right">
+                                <p class="text-xs text-sky-100">ภาพรวมทั้งหมด</p>
+                                <p class="text-3xl font-extrabold">${overallPercent}%</p>
+                            </div>
+                            <div class="w-12 h-12 rounded-full bg-white text-teal-600 flex items-center justify-center text-2xl font-bold shadow">
+                                ${overallPercent === 100 ? '🎉' : '🧳'}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="w-full bg-black/20 h-3 rounded-full overflow-hidden mt-4">
+                        <div class="bg-amber-300 h-full rounded-full transition-all duration-500" style="width: ${overallPercent}%"></div>
+                    </div>
+                </div>
+
+                <!-- Per-Member Summary Grid -->
+                <div>
+                    <h4 class="text-base font-bold text-slate-800 mb-3 flex items-center gap-2">
+                        <span>📊 สถานะกระเป๋าแยกตามสมาชิก (${state.members.length} คน)</span>
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        ${memberCardsHtml}
+                    </div>
+                </div>
+
+                <!-- Master Item Checklist with "Missing Only" Toggle -->
+                <div class="bg-white rounded-3xl p-5 sm:p-6 cute-shadow border border-slate-100">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 mb-4">
+                        <div>
+                            <h4 class="text-base font-bold text-slate-800">📋 รายการสิ่งของรวมทุกกระเป๋า</h4>
+                            <p class="text-xs text-slate-500">คุณแม่สามารถติ๊กถูกแทนสมาชิกทุกคนได้ทันทีจากหน้านี้</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="toggleMasterMissingFilter()" class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border ${
+                                masterFilterMissingOnly 
+                                ? 'bg-rose-500 text-white border-rose-500 shadow-sm' 
+                                : 'bg-rose-50 text-rose-600 border-rose-200 hover:bg-rose-100'
+                            }">
+                                <i class="fa-solid fa-filter"></i>
+                                <span>${masterFilterMissingOnly ? 'กำลังแสดงเฉพาะ: ของที่ยังขาด' : 'กรองดูเฉพาะ: ของที่ยังขาด (' + totalMissing + ')'}</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="space-y-2.5">
+                        ${allItemsHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        function toggleMasterMissingFilter() {
+            masterFilterMissingOnly = !masterFilterMissingOnly;
+            renderChecklistContent();
+        }
+
+        // SINGLE MEMBER SUITCASE VIEW
+        function renderSingleMemberBag(container, memberId) {
+            const member = state.members.find(m => m.id === memberId);
+            if (!member) {
+                selectMemberView('ALL');
+                return;
+            }
+
+            const memberItems = state.items.filter(i => i.memberId === member.id);
+            const packedCount = memberItems.filter(i => i.packed).length;
+            const pct = memberItems.length === 0 ? 0 : Math.round((packedCount / memberItems.length) * 100);
+
+            // Group items by category
+            let categoriesHtml = '';
+            Object.keys(CATEGORIES).forEach(catKey => {
+                const catInfo = CATEGORIES[catKey];
+                const catItems = memberItems.filter(i => i.category === catKey);
+                if (catItems.length === 0) return;
+
+                categoriesHtml += `
+                    <div class="bg-white rounded-3xl p-5 cute-shadow border border-slate-100">
+                        <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+                            <h4 class="font-bold text-slate-800 flex items-center gap-2 text-sm sm:text-base">
+                                <span class="w-8 h-8 rounded-xl flex items-center justify-center ${catInfo.color}">${catInfo.icon}</span>
+                                <span>${catInfo.label}</span>
+                            </h4>
+                            <span class="text-xs font-semibold text-slate-400">${catItems.filter(i => i.packed).length}/${catItems.length} ชิ้น</span>
+                        </div>
+                        <div class="space-y-2.5">
+                            ${catItems.map(item => `
+                                <div class="flex items-center justify-between p-3 rounded-2xl border transition ${item.packed ? 'bg-slate-50 border-slate-100' : 'bg-white border-slate-200 hover:border-sky-300'}">
+                                    <div class="flex items-center gap-3 min-w-0">
+                                        <button onclick="toggleItemPacked('${item.id}')" class="check-bounce w-6 h-6 rounded-lg flex items-center justify-center border-2 transition shrink-0 ${
+                                            item.packed ? 'bg-teal-500 border-teal-500 text-white' : 'border-slate-300 hover:border-teal-400 bg-white'
+                                        }">
+                                            ${item.packed ? '<i class="fa-solid fa-check text-xs"></i>' : ''}
+                                        </button>
+                                        <div class="min-w-0">
+                                            <p class="text-sm font-semibold ${item.packed ? 'line-through text-slate-400' : 'text-slate-800'}">
+                                                ${item.name}
+                                            </p>
+                                            <div class="flex items-center gap-2 mt-1">
+                                                <span class="text-xs font-bold text-teal-600 bg-teal-50 px-2 py-0.5 rounded-md">จำนวน: ${item.qty}</span>
+                                                <span class="text-[11px] px-2 py-0.5 rounded-md ${item.bagType === 'carry' ? 'bg-sky-50 text-sky-700' : 'bg-amber-50 text-amber-700'}">
+                                                    ${item.bagType === 'carry' ? '🎒 ถือขึ้นเครื่อง' : '🧳 โหลดใต้เครื่อง'}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button onclick="deleteItem('${item.id}')" class="text-slate-300 hover:text-rose-500 p-2 transition" title="ลบรายการ">
+                                        <i class="fa-solid fa-trash-can text-sm"></i>
+                                    </button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+
+            if (memberItems.length === 0) {
+                categoriesHtml = `
+                    <div class="bg-white rounded-3xl p-10 text-center cute-shadow border border-slate-100">
+                        <div class="text-4xl mb-2">🧳</div>
+                        <p class="font-bold text-slate-700">กระเป๋าของ${member.name}ยังว่างอยู่เลย</p>
+                        <p class="text-xs text-slate-400 mt-1 mb-4">กดปุ่ม "เพิ่มรายการของใช้ใหม่" หรือกดเติมของตามปลายทางด้านบนได้เลย</p>
+                        <button onclick="openAddItemModal('${member.id}')" class="bg-teal-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm">
+                            + เพิ่มของให้${member.name}
+                        </button>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = `
+                <!-- Member Header Banner -->
+                <div class="bg-white rounded-3xl p-5 sm:p-6 cute-shadow border border-sky-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        <div class="w-16 h-16 rounded-3xl bg-gradient-to-br from-sky-100 to-teal-100 flex items-center justify-center text-4xl shadow-inner border border-white">
+                            ${member.avatar}
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h3 class="text-xl font-bold text-slate-800">กระเป๋าของ ${member.name}</h3>
+                                ${member.isChief ? '<span class="text-xs bg-amber-100 text-amber-700 font-semibold px-2.5 py-0.5 rounded-full">ผู้จัดหลัก 👑</span>' : ''}
+                            </div>
+                            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">จัดเสร็จแล้ว <b>${packedCount}</b> จาก <b>${memberItems.length}</b> รายการ (${pct}%)</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 self-end sm:self-center">
+                        <button onclick="openAddItemModal('${member.id}')" class="bg-teal-500 hover:bg-teal-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>เพิ่มของในกระเป๋านี้</span>
+                        </button>
+                        ${!member.isChief ? `
+                            <button onclick="deleteMember('${member.id}')" class="bg-rose-50 hover:bg-rose-100 text-rose-500 text-xs font-semibold px-3 py-2.5 rounded-xl transition" title="ลบสมาชิกคนนี้">
+                                <i class="fa-solid fa-user-minus"></i>
+                            </button>
+                        ` : ''}
+                    </div>
+                </div>
+
+                <!-- Categories Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    ${categoriesHtml}
+                </div>
+            `;
+        }
+
+        // Render Country-Specific Rules
+        function renderRulesView() {
+            const meta = resolveDestinationMeta(state.destinationName);
+            const ruleData = REGIONAL_RULES_DB[meta.region] || REGIONAL_RULES_DB.general_intl;
+            const displayName = state.destinationName.trim() || meta.label;
+
+            document.getElementById('rules-country-title').textContent = `ข้อควรระวังสำหรับปลายทาง: ${meta.emoji} ${displayName}`;
+            document.getElementById('rules-plug-info').textContent = `🔌 ปลั๊กไฟ: ${meta.plug}`;
+
+            const grid = document.getElementById('country-rules-grid');
+            grid.innerHTML = ruleData.rules.map(rule => `
+                <div class="bg-rose-50/70 border border-rose-200/80 rounded-2xl p-4 flex items-start gap-3.5">
+                    <div class="text-2xl bg-white w-11 h-11 rounded-xl flex items-center justify-center shadow-sm shrink-0">
+                        ${rule.icon}
+                    </div>
+                    <div>
+                        <h5 class="font-bold text-rose-800 text-sm">${rule.title}</h5>
+                        <p class="text-xs text-slate-700 mt-1 leading-relaxed">${rule.desc}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // 3. INTERACTIVE ACTIONS (CRUD)
+        // ==========================================
+        function toggleItemPacked(itemId) {
+            const item = state.items.find(i => i.id === itemId);
+            if (item) {
+                item.packed = !item.packed;
+                saveState();
+                renderMemberTabs();
+                renderChecklistContent();
+            }
+        }
+
+        function deleteItem(itemId) {
+            state.items = state.items.filter(i => i.id !== itemId);
+            saveState();
+            renderMemberTabs();
+            renderChecklistContent();
+            showToast('ลบรายการเรียบร้อยแล้ว');
+        }
+
+        // Add Item Modal
+        function openAddItemModal(preselectMemberId = null) {
+            const select = document.getElementById('item-assignee');
+            let optionsHtml = `<option value="ALL_MEMBERS">👨‍👩‍👧‍👦 เพิ่มให้ทุกคนในครอบครัว (${state.members.length} คน)</option>`;
+            state.members.forEach(m => {
+                const selected = (preselectMemberId || state.activeMemberView) === m.id ? 'selected' : '';
+                optionsHtml += `<option value="${m.id}" ${selected}>${m.avatar} กระเป๋าของ${m.name}</option>`;
+            });
+            select.innerHTML = optionsHtml;
+
+            document.getElementById('item-name').value = '';
+            document.getElementById('item-qty').value = 1;
+            openModal('modal-add-item');
+            setTimeout(() => document.getElementById('item-name').focus(), 100);
+        }
+
+        function handleAddItemSubmit(e) {
+            e.preventDefault();
+            const name = document.getElementById('item-name').value.trim();
+            const category = document.getElementById('item-category').value;
+            const qty = parseInt(document.getElementById('item-qty').value) || 1;
+            const bagType = document.querySelector('input[name="bagType"]:checked').value;
+            const assignee = document.getElementById('item-assignee').value;
+
+            if (!name) return;
+
+            if (assignee === 'ALL_MEMBERS') {
+                state.members.forEach(member => {
+                    state.items.unshift({
+                        id: 'item_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                        memberId: member.id,
+                        name,
+                        category,
+                        qty,
+                        bagType,
+                        packed: false
+                    });
+                });
+                showToast(`เพิ่ม "${name}" ให้สมาชิกทุกคนแล้ว!`);
+            } else {
+                state.items.unshift({
+                    id: 'item_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                    memberId: assignee,
+                    name,
+                    category,
+                    qty,
+                    bagType,
+                    packed: false
+                });
+                const targetMember = state.members.find(m => m.id === assignee);
+                showToast(`เพิ่ม "${name}" ลงกระเป๋า${targetMember ? targetMember.name : ''}แล้ว!`);
+            }
+
+            saveState();
+            closeModal('modal-add-item');
+            renderMemberTabs();
+            renderChecklistContent();
+        }
+
+        // Add Member Modal
+        function openAddMemberModal() {
+            document.getElementById('member-name').value = '';
+            document.getElementById('member-is-chief').checked = false;
+            openModal('modal-add-member');
+            setTimeout(() => document.getElementById('member-name').focus(), 100);
+        }
+
+        function handleAddMemberSubmit(e) {
+            e.preventDefault();
+            const name = document.getElementById('member-name').value.trim();
+            const avatar = document.querySelector('input[name="memberAvatar"]:checked').value;
+            const isChief = document.getElementById('member-is-chief').checked;
+
+            if (!name) return;
+
+            if (isChief) {
+                state.members.forEach(m => m.isChief = false);
+            }
+
+            const newMember = {
+                id: 'm_' + Date.now(),
+                name,
+                avatar,
+                isChief,
+                color: 'sky'
+            };
+
+            state.members.push(newMember);
+            state.activeMemberView = newMember.id;
+            saveState();
+            closeModal('modal-add-member');
+            renderMemberTabs();
+            renderChecklistContent();
+            showToast(`เพิ่มสมาชิก "${name}" เข้าครอบครัวแล้ว!`);
+        }
+
+        function deleteMember(memberId) {
+            const member = state.members.find(m => m.id === memberId);
+            if (!member || member.isChief) return;
+
+            state.members = state.members.filter(m => m.id !== memberId);
+            state.items = state.items.filter(i => i.memberId !== memberId);
+            state.activeMemberView = 'ALL';
+            saveState();
+            renderMemberTabs();
+            renderChecklistContent();
+            showToast(`ลบกระเป๋าของ${member.name}เรียบร้อยแล้ว`);
+        }
+
+        // Reset Data Modal
+        function openResetModal() {
+            openModal('modal-reset');
+        }
+
+        function confirmResetData() {
+            state = getDefaultState();
+            masterFilterMissingOnly = false;
+            saveState();
+            closeModal('modal-reset');
+            renderTripControls();
+            renderMemberTabs();
+            renderChecklistContent();
+            renderRulesView();
+            showToast('รีเซ็ตข้อมูลตัวอย่างครอบครัว 5 คน (แม่, พ่อ, ฉัน, น้องชาย, น้องชายคนเล็ก) เรียบร้อยแล้ว!');
+        }
+
+        // Modal Helpers
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ==========================================
+        // 4. GOOGLE APPS SCRIPT (SHEETS) SYNC
+        // ==========================================
+        function getGasUrl() {
+            return localStorage.getItem('familyPackGasUrl') || '';
+        }
+
+        function updateCloudStatusUI() {
+            const url = getGasUrl();
+            const btn = document.getElementById('btn-cloud-sync');
+            const label = document.getElementById('cloud-status-text');
+            if (url) {
+                btn.className = 'text-xs sm:text-sm bg-emerald-500 hover:bg-emerald-600 text-white font-semibold px-3 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5';
+                label.textContent = 'ซิงค์ Sheets แล้ว';
+            } else {
+                btn.className = 'text-xs sm:text-sm bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold px-3 py-2 rounded-xl transition flex items-center gap-1.5';
+                label.textContent = 'เชื่อมต่อ Sheets';
+            }
+        }
+
+        function openSyncModal() {
+            document.getElementById('gas-url-input').value = getGasUrl();
+            openModal('modal-sync');
+        }
+
+        async function saveGasUrlAndPush() {
+            const url = document.getElementById('gas-url-input').value.trim();
+            if (!url || !url.startsWith('https://script.google.com/')) {
+                showToast('กรุณากรอกลิงก์ Google Apps Script Web App URL ให้ถูกต้อง', 'error');
+                return;
+            }
+            localStorage.setItem('familyPackGasUrl', url);
+            updateCloudStatusUI();
+            showToast('กำลังส่งข้อมูลขึ้น Google Sheets...', 'warning');
+
+            try {
+                await fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ state })
+                });
+                closeModal('modal-sync');
+                showToast('บันทึกและซิงค์ข้อมูลขึ้น Google Sheets เรียบร้อยแล้ว!');
+            } catch (err) {
+                console.error(err);
+                showToast('เกิดข้อผิดพลาดในการเชื่อมต่อ Google Sheets', 'error');
+            }
+        }
+
+        let syncTimeout = null;
+        function syncToGoogleSheetsSilent() {
+            const url = getGasUrl();
+            if (!url) return;
+            clearTimeout(syncTimeout);
+            syncTimeout = setTimeout(() => {
+                fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ state })
+                }).catch(e => console.error('Background sync error:', e));
+            }, 800);
+        }
+
+        async function pullFromGoogleSheets(silent = false) {
+            const url = document.getElementById('gas-url-input')?.value.trim() || getGasUrl();
+            if (!url) {
+                if (!silent) showToast('กรุณาวางลิงก์ Web App URL ก่อนดึงข้อมูล', 'warning');
+                return;
+            }
+            localStorage.setItem('familyPackGasUrl', url);
+            updateCloudStatusUI();
+            if (!silent) showToast('กำลังดึงข้อมูลจาก Google Sheets...', 'warning');
+
+            try {
+                const res = await fetch(url);
+                const json = await res.json();
+                if (json.status === 'success' && json.data) {
+                    const { tripConfig, members, items } = json.data;
+                    if (tripConfig && tripConfig.destinationName) {
+                        state.tripType = tripConfig.tripType || state.tripType;
+                        state.destinationName = tripConfig.destinationName || state.destinationName;
+                        state.weather = tripConfig.weather || state.weather;
+                        state.startDate = tripConfig.startDate || state.startDate;
+                        state.endDate = tripConfig.endDate || state.endDate;
+                    }
+                    if (members && members.length > 0) {
+                        state.members = members;
+                    }
+                    if (items && items.length > 0) {
+                        state.items = items;
+                    }
+                    localStorage.setItem('familyPackState_v2', JSON.stringify(state));
+                    renderTripControls();
+                    renderMemberTabs();
+                    renderChecklistContent();
+                    renderRulesView();
+                    if (!silent) {
+                        closeModal('modal-sync');
+                        showToast('อัปเดตข้อมูลล่าสุดจาก Google Sheets เรียบร้อย!');
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+                if (!silent) showToast('ไม่สามารถดึงข้อมูลได้ ตรวจสอบสิทธิ์ Web App (Anyone)', 'error');
+            }
+        }
+
+        function disconnectGoogleSheets() {
+            localStorage.removeItem('familyPackGasUrl');
+            document.getElementById('gas-url-input').value = '';
+            updateCloudStatusUI();
+            closeModal('modal-sync');
+            showToast('ยกเลิกการเชื่อมต่อ Google Sheets แล้ว');
+        }
+    </script>
+</body>
+</html>
