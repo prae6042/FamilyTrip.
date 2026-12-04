@@ -1653,7 +1653,13 @@
         // 4. GOOGLE APPS SCRIPT (SHEETS) SYNC
         // ==========================================
         function getGasUrl() {
-            return localStorage.getItem('familyPackGasUrl') || '';
+            const saved = localStorage.getItem('familyPackGasUrl');
+            if (saved) return saved;
+            // ถ้ารันอยู่บน Google Apps Script โดยตรง ให้ใช้ URL ปัจจุบันอัตโนมัติ
+            if (window.location.href.includes('script.google.com')) {
+                return window.location.href.split('?')[0];
+            }
+            return '';
         }
 
         function updateCloudStatusUI() {
@@ -1725,7 +1731,8 @@
             if (!silent) showToast('กำลังดึงข้อมูลจาก Google Sheets...', 'warning');
 
             try {
-                const res = await fetch(url);
+                const fetchUrl = url.includes('?') ? `${url}&action=getData` : `${url}?action=getData`;
+                const res = await fetch(fetchUrl);
                 const json = await res.json();
                 if (json.status === 'success' && json.data) {
                     const { tripConfig, members, items } = json.data;
